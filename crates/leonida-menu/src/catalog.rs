@@ -347,287 +347,287 @@ pub struct Weapon {
 /// The weapons, by group. 57 of them.
 pub const WEAPONS: [Weapon; 57] = [
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Duke 1922",
         hash: 0x63701876,
     }, // WEAPONSPEC_PISTOL_SERVICE_DEFAULT
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Fairview Kalinga .50",
         hash: 0x29EB8AE0,
     }, // WEAPONSPEC_PISTOL_FIFTYCAL_DEFAULT
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Girardi ES9",
         hash: 0x362C337E,
     }, // WEAPONSPEC_PISTOL_MILITARY_DEFAULT
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Klose K17",
         hash: 0x5875B5DC,
     }, // WEAPONSPEC_PISTOL_POLYMER_DEFAULT
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Schlamm DRX",
         hash: 0x9FCAD864,
     }, // WEAPONSPEC_PISTOL_TACTICAL_DEFAULT
     Weapon {
-        group: "Pistol",
+        group: "手枪",
         name: "Scorpio Nipper .38",
         hash: 0xA0F6D6A7,
     }, // WEAPONSPEC_PISTOL_CIVILIAN_DEFAULT
     Weapon {
-        group: "Revolver",
+        group: "转轮手枪",
         name: "Duke Mustang .357",
         hash: 0x63900E61,
     }, // WEAPONSPEC_REVOLVER_MAGNUM_DEFAULT
     Weapon {
-        group: "Revolver",
+        group: "转轮手枪",
         name: "Hawk & Little .38",
         hash: 0xB0942FB7,
     }, // WEAPONSPEC_REVOLVER_CIVILIAN_DEFAULT
     Weapon {
-        group: "Revolver",
+        group: "转轮手枪",
         name: "Hawk & Little Morgan",
         hash: 0x796A1F2A,
     }, // WEAPONSPEC_REVOLVER_LONG_DEFAULT
     Weapon {
-        group: "Revolver",
+        group: "转轮手枪",
         name: "Scorpio Akulus",
         hash: 0xA96D4140,
     }, // WEAPONSPEC_REVOLVER_HEAVY_DEFAULT
     Weapon {
-        group: "Revolver",
+        group: "转轮手枪",
         name: "Wortham WCR1",
         hash: 0x40C2BFB8,
     }, // WEAPONSPEC_REVOLVER_COMPACT_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "AdB PD-90",
         hash: 0x78F78BAD,
     }, // WEAPONSPEC_SMG_ASSAULT_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "BZI Vatra",
         hash: 0x5EA6E528,
     }, // WEAPONSPEC_SMG_HEAVY_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "Deever Tech DSG",
         hash: 0x3B209582,
     }, // WEAPONSPEC_SMG_TACTICAL_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "Schlamm DW-9",
         hash: 0x42A2194A,
     }, // WEAPONSPEC_SMG_COMBATPDW_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "Vom Feuer VF5",
         hash: 0x9B877501,
     }, // WEAPONSPEC_SMG_COMPACT_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "Wortham W-10",
         hash: 0x241C85A2,
     }, // WEAPONSPEC_SMG_MICRO_DEFAULT
     Weapon {
-        group: "SMG",
+        group: "冲锋枪",
         name: "Zhang Wu Type 9",
         hash: 0x817F229B,
     }, // WEAPONSPEC_SMG_MACHINE_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Fortune & Son Moreland 850",
         hash: 0xF238661C,
     }, // WEAPONSPEC_SHOTGUN_PUMPACTION_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Girardi AZ1200",
         hash: 0x2E40179C,
     }, // WEAPONSPEC_SHOTGUN_SEMIAUTO_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Girardi Super400",
         hash: 0xA4C51AAE,
     }, // WEAPONSPEC_SHOTGUN_COMBAT_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Goodwin Comshot 12",
         hash: 0x8A47693C,
     }, // WEAPONSPEC_SHOTGUN_ASSAULT_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Kozlov KVGA-12",
         hash: 0x62315124,
     }, // WEAPONSPEC_SHOTGUN_AUTO_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Mason & Keen Longshot",
         hash: 0x6EE185AC,
     }, // WEAPONSPEC_SHOTGUN_DOUBLE_DEFAULT
     Weapon {
-        group: "Shotgun",
+        group: "霰弹枪",
         name: "Shrewsbury Drifter",
         hash: 0x3A7F4DE1,
     }, // WEAPONSPEC_SHOTGUN_SBS_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "AdB FRA",
         hash: 0xD20C3144,
     }, // WEAPONSPEC_AUTORIFLE_BATTLE_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Duke 556",
         hash: 0x298D4E30,
     }, // WEAPONSPEC_AUTORIFLE_CARBINE_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Hawk & Little Mediator",
         hash: 0xE685E32F,
     }, // WEAPONSPEC_TACRIFLE_CARBINE_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Hillinger Heathen",
         hash: 0x1CDD313E,
     }, // WEAPONSPEC_AUTORIFLE_BULLPUP_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Hillinger M306",
         hash: 0xACBF3E81,
     }, // WEAPONSPEC_TACRIFLE_MARKSMAN_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Kozlov KZ-59",
         hash: 0x5DD5E66D,
     }, // WEAPONSPEC_AUTORIFLE_ASSAULT_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Vom Feuer VF-G1",
         hash: 0xB371B958,
     }, // WEAPONSPEC_AUTORIFLE_SPECIAL_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Wortham W-14",
         hash: 0x77080F3E,
     }, // WEAPONSPEC_TACRIFLE_HUNTING_DEFAULT
     Weapon {
-        group: "Rifle",
+        group: "步枪",
         name: "Wortham W-22",
         hash: 0x5694B416,
     }, // WEAPONSPEC_TACRIFLE_SPORTING_DEFAULT
     Weapon {
-        group: "Sniper",
+        group: "狙击枪",
         name: "Fairview FF-50",
         hash: 0xF6F083A9,
     }, // WEAPONSPEC_SNIPER_HEAVY_DEFAULT
     Weapon {
-        group: "Sniper",
+        group: "狙击枪",
         name: "Fairview FF-SR",
         hash: 0x2F824957,
     }, // WEAPONSPEC_SNIPER_SERVICE_DEFAULT
     Weapon {
-        group: "Sniper",
+        group: "狙击枪",
         name: "Fortune & Son Laird 350",
         hash: 0x13A8DC79,
     }, // WEAPONSPEC_SNIPER_COUNTRY_DEFAULT
     Weapon {
-        group: "Sniper",
+        group: "狙击枪",
         name: "Shrewsbury SM-69",
         hash: 0x3DB03763,
     }, // WEAPONSPEC_SNIPER_HUNTER_DEFAULT
     Weapon {
-        group: "Heavy",
+        group: "重机枪",
         name: "AdB M350",
         hash: 0xD1882243,
     }, // WEAPONSPEC_HEAVY_COMBATMG_DEFAULT
     Weapon {
-        group: "Heavy",
+        group: "重机枪",
         name: "Goodwin LMG 6",
         hash: 0xF2FB85F4,
     }, // WEAPONSPEC_HEAVY_GPMG_DEFAULT
     Weapon {
-        group: "Launcher",
+        group: "发射器",
         name: "Deever Tech GLR40",
         hash: 0x7115D13A,
     }, // WEAPONSPEC_LAUNCHED_GRENADE_DEFAULT
     Weapon {
-        group: "Launcher",
+        group: "发射器",
         name: "Hauners H-AT",
         hash: 0x1FEF3CBD,
     }, // WEAPONSPEC_LAUNCHED_RPG_DEFAULT
     Weapon {
-        group: "Launcher",
+        group: "发射器",
         name: "Hillinger Boomer",
         hash: 0x9A605B86,
     }, // WEAPONSPEC_LAUNCHED_COMPACTGL_DEFAULT
     Weapon {
-        group: "Thrown",
+        group: "投掷物",
         name: "Flash Grenade",
         hash: 0x82ACE2D4,
     }, // WEAPONSPEC_THROWN_FLASHBANG_DEFAULT
     Weapon {
-        group: "Thrown",
+        group: "投掷物",
         name: "Frag Grenade",
         hash: 0xC24E18BF,
     }, // WEAPONSPEC_THROWN_GRENADE_DEFAULT
     Weapon {
-        group: "Thrown",
+        group: "投掷物",
         name: "Molotov",
         hash: 0x517AB3F0,
     }, // WEAPONSPEC_THROWN_MOLOTOV_DEFAULT
     Weapon {
-        group: "Thrown",
+        group: "投掷物",
         name: "Sticky Bomb",
         hash: 0x25EAE03C,
     }, // WEAPONSPEC_THROWN_BOMB_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Baseball Bat",
         hash: 0x29E48687,
     }, // WEAPONSPEC_MELEE_BAT_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Brass Knuckles",
         hash: 0xE9578D10,
     }, // WEAPONSPEC_MELEE_KNUCKLE_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Golf Club (driver)",
         hash: 0x0208AC5F,
     }, // WEAPONSPEC_SPORTS_GOLF_DRIVER_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Golf Club (iron)",
         hash: 0x2B14D923,
     }, // WEAPONSPEC_SPORTS_GOLF_IRON_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Golf Club (putter)",
         hash: 0x1D1EABBB,
     }, // WEAPONSPEC_SPORTS_GOLF_PUTTER_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Golf Club (wedge)",
         hash: 0x6D3C24F6,
     }, // WEAPONSPEC_SPORTS_GOLF_WEDGE_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Hunting Knife",
         hash: 0x6B992EEE,
     }, // WEAPONSPEC_MELEE_KNIFE_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Machete",
         hash: 0xED6E6008,
     }, // WEAPONSPEC_MELEE_MACHETE_DEFAULT
     Weapon {
-        group: "Melee",
+        group: "近战",
         name: "Pool Cue",
         hash: 0x25DCBACC,
     }, // WEAPONSPEC_MELEE_POOLCUE_DEFAULT
     Weapon {
-        group: "Tool",
+        group: "工具",
         name: "Metal Detector",
         hash: 0xD17E2826,
     }, // WEAPONSPEC_TOOL_DETECTOR_DEFAULT

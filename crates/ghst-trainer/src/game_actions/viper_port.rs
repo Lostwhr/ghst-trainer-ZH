@@ -872,7 +872,7 @@ impl Game {
         }
         let h = self.model_of(me);
         (h != 0).then_some(h).ok_or_else(|| {
-            "no companion model (set companion in ghst-trainer.ini, or stand near a ped)".into()
+            "no companion model (set companion in ghst-trainer-zh.ini, or stand near a ped)".into()
         })
     }
 
@@ -964,7 +964,7 @@ impl Game {
             h
         } else {
             let near = self.nearest_prop(at, COPY_RADIUS_M).ok_or(
-                "no prop nearby to copy (set prop in ghst-trainer.ini, or stand near a prop)",
+                "no prop nearby to copy (set prop in ghst-trainer-zh.ini, or stand near a prop)",
             )?;
             let h = self.model_of(near);
             if h == 0 {

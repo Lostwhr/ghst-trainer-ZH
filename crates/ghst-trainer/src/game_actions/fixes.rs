@@ -183,7 +183,7 @@ impl Game {
     /// On the title's thread, from the deferred call.
     unsafe fn wanted_by_natives(&self, level: i32) -> Result<(), String> {
         if !self.has_natives(&WANTED_NATIVES) {
-            return Err("the wanted natives were not found".into());
+            return Err("找不到通缉相关的 native".into());
         }
         // SAFETY: natives found by hash, each with its NativeDB slots.
         unsafe {

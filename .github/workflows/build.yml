@@ -12,12 +12,24 @@ permissions:
 
 jobs:
   windows:
+    name: Windows DLL
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
+      - name: Show what is being built
+        run: |
+          echo "commit: ${{ github.sha }}"
+          echo "ref:    ${{ github.ref }}"
+          git log -1 --stat
+
       - name: Rust toolchain (rust-toolchain.toml)
         run: rustup toolchain install
+
+      - name: Rust version
+        run: |
+          rustc --version
+          cargo --version
 
       - name: Test
         run: cargo test --workspace --locked
@@ -26,23 +38,61 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Build the DLL
-        run: cargo build --release --locked --target x86_64-pc-windows-msvc -p ghst-trainer
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc -p ghst-trainer-zh
 
-      - name: Collect
+      - name: Package
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $version = if ($env:GITHUB_REF -like "refs/tags/*") { $env:GITHUB_REF_NAME } else { "dev-" + $env:GITHUB_SHA.Substring(0, 7) }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
           New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/ghst_trainer.dll package/ghst-trainer.dll
-          Copy-Item README.md, LICENSE, NOTICE.md, ghst-trainer.example.ini, ghst-trainer-vehicles.example.txt package/
-          Get-FileHash package/ghst-trainer.dll -Algorithm SHA256 | Format-List
+          Copy-Item target/x86_64-pc-windows-msvc/release/ghst_trainer_zh.dll package/ghst-trainer-zh.dll
+          Copy-Item README.md, LICENSE, NOTICE.md, THIRD_PARTY.md, ghst-trainer-zh.example.ini, ghst-trainer-zh-vehicles.example.txt package/
+
+          @(
+            "GHST Trainer 中文版 $version",
+            "commit:    $env:GITHUB_SHA",
+            "ref:       $env:GITHUB_REF",
+            "built at:  $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))",
+            "built by:  GitHub Actions, windows-latest, rust-toolchain.toml"
+          ) | Set-Content -Path package/BUILD-INFO.txt -Encoding utf8
+
+          Compress-Archive -Path package/* -DestinationPath "ghst-trainer-zh-$version.zip" -Force
+          Copy-Item "ghst-trainer-zh-$version.zip" package/
+
+          Get-ChildItem package | Format-Table Name, Length
+          Get-FileHash package/ghst-trainer-zh.dll -Algorithm SHA256 | Format-List
+          Get-FileHash "ghst-trainer-zh-$version.zip" -Algorithm SHA256 | Format-List
+
+      - name: Check the DLL is really a DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dll = "package/ghst-trainer-zh.dll"
+          if (-not (Test-Path $dll)) { throw "the DLL was not built" }
+          $bytes = [System.IO.File]::ReadAllBytes($dll)
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "not an MZ file" }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ($bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45) { throw "no PE signature" }
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($machine -ne 0x8664) { throw ("not x86-64 (machine 0x{0:X4})" -f $machine) }
+          $size = $bytes.Length
+          Write-Host "OK: PE64, $size bytes"
+          if ($size -lt 200KB) { throw "the DLL is suspiciously small" }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ghst-trainer
-          path: package/
+          name: ghst-trainer-zh
+          path: |
+            package/
+            ghst-trainer-zh-*.zip
           if-no-files-found: error
+          retention-days: 90
 
   release:
+    name: Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: windows
     runs-on: ubuntu-latest
@@ -51,15 +101,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ghst-trainer
-          path: package
+          name: ghst-trainer-zh
+          path: out
 
-      - name: Attach the DLL to the release
+      - name: Attach the DLL and the ZIP to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd package
-          zip -r "../ghst-trainer-${GITHUB_REF_NAME}.zip" .
-          cd ..
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "GHST Trainer $GITHUB_REF_NAME" --generate-notes \
-            package/ghst-trainer.dll "ghst-trainer-${GITHUB_REF_NAME}.zip"
+          set -euo pipefail
+          ls -lR out
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "GHST Trainer 中文版 $GITHUB_REF_NAME" \
+            --generate-notes \
+            out/package/ghst-trainer-zh.dll \
+            out/ghst-trainer-zh-*.zip

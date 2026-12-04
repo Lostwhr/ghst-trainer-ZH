@@ -1,6 +1,0 @@
-# Extra vehicles for GHST Trainer's "Spawn vehicle" page (listed first, before the built-in list).
-# Rename this file to ghst-trainer-vehicles.txt, put it beside ghst-trainer.dll in %LOCALAPPDATA%\victory\mods,
-# and list one model name a line. Lines after # are notes.
-# A name the title does not have spawns nothing; ghst-trainer.log says what was asked.
-sanchez
-airbus

@@ -278,11 +278,11 @@ impl App {
             .and_then(|()| self.backend.set(item, value));
         match done {
             Ok(line) => format!(
-                "hotkey {}: {}",
+                "热键 {}：{}",
                 action.name,
-                line.unwrap_or_else(|| "done".into())
+                line.unwrap_or_else(|| "完成".into())
             ),
-            Err(why) => format!("hotkey {}: not done: {why}", action.name),
+            Err(why) => format!("热键 {}：没成功：{why}", action.name),
         }
     }
 

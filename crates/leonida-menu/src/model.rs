@@ -820,7 +820,7 @@ impl Menu {
                     // Moved with Left and Right; Enter says how.
                     Kind::Number { .. } | Kind::Choice(_) => {
                         self.message = Some((
-                            "Use Left and Right to change it.".into(),
+                            "用左右键调整这个值。".into(),
                             FooterKind::Help,
                             std::time::Instant::now(),
                         ));
@@ -976,7 +976,7 @@ impl Menu {
             if s.query.is_empty() {
                 format!("{} {}", s.total, s.noun)
             } else {
-                format!("{} of {}", s.shown, s.total)
+                format!("{} / {}", s.shown, s.total)
             }
         } else if count == 0 {
             "0 / 0".into()
@@ -1037,10 +1037,10 @@ impl Menu {
 }
 
 fn search_noun(title: &str) -> &'static str {
-    if title.eq_ignore_ascii_case("weapons") {
-        "weapons"
+    if title == "武器" {
+        "武器"
     } else {
-        "models"
+        "载具"
     }
 }
 
@@ -1050,14 +1050,14 @@ fn is_segment(options: &[&str]) -> bool {
 
 fn chip_for(item: &Item, backend: &dyn Backend) -> Option<String> {
     if item.id == "ped.yourself" && crate::knobs::yourself_chip() {
-        return Some("Current".into());
+        return Some("当前".into());
     }
     if let Some(hash) = item.id.strip_prefix("ped.")
         && hash.len() == 16
         && let Ok(h) = u64::from_str_radix(hash, 16)
         && crate::knobs::current_ped() == Some(h)
     {
-        return Some("Current".into());
+        return Some("当前".into());
     }
     let _ = backend;
     None
@@ -1344,7 +1344,7 @@ mod tests {
         assert_eq!(b.value("n"), Value::Number(0.0));
         // Enter on a number only says how to change it.
         m.handle(Input::Select, &mut b);
-        assert!(m.view(&b).footer.contains("Left and Right"));
+        assert!(m.view(&b).footer.contains("左右键"));
     }
 
     #[test]

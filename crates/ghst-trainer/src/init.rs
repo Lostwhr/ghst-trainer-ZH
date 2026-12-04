@@ -154,29 +154,29 @@ impl Init {
         Some(match &self.stage {
             Stage::Ready => return None,
             Stage::Waiting if self.not_the_game.is_empty() => format!(
-                "Not yet (step 1 of 4, the game's image): no darner-image-*.dll or victory-image-*.dll among the {} modules loaded ({secs} s since GHST loaded; looked again every {} s). Started by Darner or VIctory? See ghst-trainer.log.",
+                "还没好（第 1/4 步，游戏镜像）：已加载的 {} 个模块里没有 darner-image-*.dll 或 victory-image-*.dll（GHST 加载后 {secs} 秒；每 {} 秒再看一次）。是用 Darner 或 VIctory 启动的吗？详见 ghst-trainer-zh.log。",
                 self.modules_seen,
                 LOOK_EVERY_MS / 1000
             ),
             Stage::Waiting => format!(
-                "Not yet (step 2 of 4, the hook): none of the {} images the loader mapped has the game's cheat input function (another build?). Still looking; see ghst-trainer.log.",
+                "还没好（第 2/4 步，挂钩）：加载器映射的 {} 个镜像里都没有游戏的作弊输入函数（是不是别的版本？）。仍在查找，详见 ghst-trainer-zh.log。",
                 self.not_the_game.len()
             ),
             Stage::Hooked => format!(
-                "Not yet (step 3 of 4, the scan): looking for the game's code (scan {} of at most {MAX_SCANS}).",
+                "还没好（第 3/4 步，扫描）：正在查找游戏代码（第 {} 次，最多 {MAX_SCANS} 次）。",
                 self.scans.max(1)
             ),
             Stage::Failed(why) if self.scans < MAX_SCANS => {
                 format!(
-                    "Not available yet (step 3 of 4, the scan): scan failed: {why} (scan {} of {MAX_SCANS}; tried again every {} s).",
+                    "暂不可用（第 3/4 步，扫描）：扫描失败：{why}（第 {} 次，共 {MAX_SCANS} 次；每 {} 秒重试一次）。",
                     self.scans,
                     RETRY_SCAN_MS / 1000
                 )
             }
             Stage::Failed(why) => format!(
-                "Not available (step 3 of 4, the scan): scan failed: {why} (gave up after {MAX_SCANS} scans; see ghst-trainer.log)."
+                "不可用（第 3/4 步，扫描）：扫描失败：{why}（{MAX_SCANS} 次后放弃；详见 ghst-trainer-zh.log）。"
             ),
-            Stage::Off(why) => format!("Not available: {why} (see ghst-trainer.log)."),
+            Stage::Off(why) => format!("不可用：{why}（详见 ghst-trainer-zh.log）。"),
         })
     }
 }
@@ -199,7 +199,7 @@ mod tests {
         i.saw_modules(87);
         let why = i.reason(65_000).unwrap();
         assert!(
-            why.starts_with("Not yet (step 1 of 4, the game's image): no darner-image-*.dll or victory-image-*.dll among the 87 modules loaded (65 s"),
+            why.starts_with("还没好（第 1/4 步，游戏镜像）：已加载的 87 个模块里没有 darner-image-*.dll 或 victory-image-*.dll（GHST 加载后 65 秒"),
             "{why}"
         );
     }
@@ -214,7 +214,7 @@ mod tests {
         assert!(
             i.reason(0)
                 .unwrap()
-                .contains("(step 2 of 4, the hook): none of the 1 images the loader mapped")
+                .contains("（第 2/4 步，挂钩）：加载器映射的 1 个镜像里都没有")
         );
         assert_eq!(i.next(0), Next::LookForImage);
     }
@@ -227,7 +227,7 @@ mod tests {
         assert!(
             i.reason(0)
                 .unwrap()
-                .contains("(step 3 of 4, the scan): looking for the game's code")
+                .contains("（第 3/4 步，扫描）：正在查找游戏代码")
         );
         assert_eq!(i.next(0), Next::Nothing, "the scan thread has it");
         assert!(i.scan_starts(10));
@@ -248,7 +248,7 @@ mod tests {
         i.scan_failed("pattern Defer not found");
         let why = i.reason(now).unwrap();
         assert!(
-            why.contains("scan failed: pattern Defer not found") && why.contains("scan 1 of 12"),
+            why.contains("扫描失败：pattern Defer not found") && why.contains("第 1 次，共 12 次"),
             "{why}"
         );
         assert_eq!(i.next(now + 4_999), Next::Nothing);
@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(i.scans, MAX_SCANS);
         assert_eq!(i.next(now + 60_000), Next::Nothing, "given up");
         assert!(!i.scan_starts(now + 60_000));
-        assert!(i.reason(now).unwrap().contains("gave up after 12 scans"));
+        assert!(i.reason(now).unwrap().contains("12 次后放弃"));
     }
 
     #[test]
@@ -284,7 +284,7 @@ mod tests {
         i.off("something else");
         assert_eq!(
             i.reason(0).unwrap(),
-            "Not available: VICTORY_TRAINER_ACTIONS=0 (see ghst-trainer.log)."
+            "不可用：VICTORY_TRAINER_ACTIONS=0（详见 ghst-trainer-zh.log）。"
         );
     }
 

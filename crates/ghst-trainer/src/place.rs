@@ -98,9 +98,9 @@ pub fn ground_for_spawn(
     player_z: f32,
 ) -> (f32, &'static str) {
     match (probe.filter(|z| z.is_finite()), terrain_height) {
-        (Some(z), _) => (z, "the collision probe"),
-        (None, Some(h)) => (h, "the terrain height map"),
-        (None, None) => (player_z, "the player's height"),
+        (Some(z), _) => (z, "碰撞探测"),
+        (None, Some(h)) => (h, "地形高度图"),
+        (None, None) => (player_z, "玩家的高度"),
     }
 }
 
@@ -142,19 +142,19 @@ pub fn choose_waypoint(r: &WaypointReads) -> Result<([f32; 2], &'static str), St
         && let (Some(x), Some(y)) = (m.x, m.y)
         && on_the_map(x, y)
     {
-        return Ok(([x, y], "VIper's waypoint manager"));
+        return Ok(([x, y], "VIper 的导航点管理器"));
     }
     match (r.map, r.active) {
         (Some([x, y, _]), active) if on_the_map(x, y) && active != Some(false) => {
-            Ok(([x, y], "the map's waypoint"))
+            Ok(([x, y], "地图导航点"))
         }
         (Some([x, y, _]), Some(false)) if on_the_map(x, y) => Err(format!(
-            "there is no waypoint on the map (the game says none is active; the last one was at {x:.0}, {y:.0})"
+            "地图上没有导航点（游戏说没有激活的；上一个在 {x:.0}, {y:.0}）"
         )),
         _ if r.active == Some(true) => {
-            Err("the game says a waypoint is set, but its place did not read".into())
+            Err("游戏说有导航点，但读不到它的位置".into())
         }
-        _ => Err("there is no waypoint on the map: place one, then try again".into()),
+        _ => Err("地图上没有导航点：先设一个，再试一次".into()),
     }
 }
 
@@ -260,15 +260,15 @@ mod tests {
     fn a_spawn_stands_on_the_probe_else_the_terrain_else_the_players_height() {
         assert_eq!(
             ground_for_spawn(Some(4.0), Some(3.0), 9.0),
-            (4.0, "the collision probe")
+            (4.0, "碰撞探测")
         );
         assert_eq!(
             ground_for_spawn(None, Some(3.0), 9.0),
-            (3.0, "the terrain height map")
+            (3.0, "地形高度图")
         );
         assert_eq!(
             ground_for_spawn(Some(f32::NAN), None, 9.0),
-            (9.0, "the player's height")
+            (9.0, "玩家的高度")
         );
     }
 
@@ -317,30 +317,30 @@ mod tests {
         // The log's case: the manager is there, its blip and flag zero, a waypoint on the map.
         assert_eq!(
             choose_waypoint(&r(Some(empty), Some([1500.0, -900.0, 12.0]), None)),
-            Ok(([1500.0, -900.0], "the map's waypoint"))
+            Ok(([1500.0, -900.0], "地图导航点"))
         );
         assert_eq!(
             choose_waypoint(&r(Some(empty), Some([1500.0, -900.0, 12.0]), Some(true))),
-            Ok(([1500.0, -900.0], "the map's waypoint"))
+            Ok(([1500.0, -900.0], "地图导航点"))
         );
         assert_eq!(
             choose_waypoint(&r(Some(set), Some([1500.0, -900.0, 12.0]), None)),
-            Ok(([100.0, -200.0], "VIper's waypoint manager"))
+            Ok(([100.0, -200.0], "VIper 的导航点管理器"))
         );
         assert!(
             choose_waypoint(&r(Some(empty), Some([1500.0, -900.0, 12.0]), Some(false)))
                 .unwrap_err()
-                .contains("none is active")
+                .contains("没有激活的")
         );
         assert!(
             choose_waypoint(&r(Some(empty), Some([0.0, 0.0, 0.0]), None))
                 .unwrap_err()
-                .contains("place one")
+                .contains("先设一个")
         );
         assert!(
             choose_waypoint(&r(None, None, Some(true)))
                 .unwrap_err()
-                .contains("did not read")
+                .contains("读不到")
         );
         assert!(choose_waypoint(&r(None, Some([f32::NAN, 1.0, 0.0]), None)).is_err());
         assert!(choose_waypoint(&r(None, Some([1.0e7, 1.0, 0.0]), None)).is_err());
@@ -348,7 +348,7 @@ mod tests {
         let bad = ManagerRead { x: None, ..set };
         assert_eq!(
             choose_waypoint(&r(Some(bad), Some([5.0, 6.0, 0.0]), None)).map(|w| w.1),
-            Ok("the map's waypoint")
+            Ok("地图导航点")
         );
     }
 

@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "ghst-trainer"
+name = "ghst-trainer-zh"
 version = "0.4.6"
 dependencies = [
  "leonida-menu",

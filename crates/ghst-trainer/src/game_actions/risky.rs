@@ -1,7 +1,7 @@
 //! Player > Money (ONLINE/RISKY): story money through the game's own inventory reward, after oakboat/gta6master's
 //! `src/player_progress.cpp:96-213, 214-268` (MIT). The way and every offset are theirs; the code is GHST's.
 //!
-//! Off by default: the row is dimmed unless `money = yes` is under `[risky]` in `ghst-trainer.ini`. It calls the
+//! Off by default: the row is dimmed unless `money = yes` is under `[risky]` in `ghst-trainer-zh.ini`. It calls the
 //! executable's functions at fixed offsets, which are right for 1.0.2.1 only, so it is also dimmed unless:
 //! - the executable's timestamp is 1.0.2.1's (`0x6AF783D4`);
 //! - each of the three addresses is a function start ([`place`]): in an executable section, and either the start
@@ -15,7 +15,7 @@
 //! gta6master wraps each call in SEH; Rust cannot, so a wrong offset on a build that passed these checks would
 //! crash the game. Money is added in batches of at most $100,000, each read back from the balance before the next,
 //! and given up after 5 s without the balance moving, or at the game's $20,000 cash limit. Every step goes to
-//! `ghst-trainer.log`.
+//! `ghst-trainer-zh.log`.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -352,7 +352,7 @@ pub fn ours(id: &str) -> bool {
 
 pub fn missing(game: &Game) -> Result<(), String> {
     if !super::viper::config().money {
-        return Err("ONLINE/RISKY, off: put money = yes under [risky] in ghst-trainer.ini to allow it (story mode only; it changes your save).".into());
+        return Err("ONLINE/RISKY, off: put money = yes under [risky] in ghst-trainer-zh.ini to allow it (story mode only; it changes your save).".into());
     }
     match GATE.get() {
         Some(Ok(())) => {}

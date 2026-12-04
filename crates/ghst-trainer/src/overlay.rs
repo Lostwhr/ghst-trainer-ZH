@@ -173,7 +173,7 @@ mod imp {
                     | WS_EX_TOOLWINDOW
                     | WS_EX_TOPMOST,
                 class,
-                windows_sys::w!("GHST Trainer"),
+                windows_sys::w!("GHST Trainer 中文版"),
                 WS_POPUP,
                 0,
                 0,

@@ -68,7 +68,7 @@ pub fn missing(game: &Game) -> Option<String> {
         .iter()
         .find(|(_, h)| game.natives.find(*h).is_none())
         .map(|(name, _)| {
-            format!("Not in this executable: the title's native {name} was not found.")
+            format!("这个可执行文件里没有：找不到游戏的 native {name}。")
         })
 }
 
@@ -91,7 +91,7 @@ impl Game {
         let out = unsafe { self.native(GET_ENTITY_MODEL, &[me[0], me[1]]) }?;
         (out[0] != 0)
             .then_some(out[0])
-            .ok_or_else(|| "the player's model did not read".into())
+            .ok_or_else(|| "读不到玩家的模型".into())
     }
 
     /// Whether the player is in a vehicle.

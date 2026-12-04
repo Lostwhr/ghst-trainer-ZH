@@ -1,4 +1,4 @@
-//! The trainer's one log file, `ghst-trainer.log` beside the DLL: what was found in the title, what is
+//! The trainer's one log file, `ghst-trainer-zh.log` beside the DLL: what was found in the title, what is
 //! missing, what was done. Started anew on every run; nothing is written before [`init`].
 
 use std::io::Write as _;
@@ -16,7 +16,7 @@ static LOG: OnceLock<Log> = OnceLock::new();
 static WRITE: Mutex<()> = Mutex::new(());
 
 /// The log's name, beside the DLL.
-pub const FILE_NAME: &str = "ghst-trainer.log";
+pub const FILE_NAME: &str = "ghst-trainer-zh.log";
 
 /// Starts the log at `path` (once; a later call changes nothing), emptying what an earlier run left.
 pub fn init(path: &Path) {

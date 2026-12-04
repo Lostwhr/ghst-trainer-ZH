@@ -1,10 +1,10 @@
-//! The "By model name" page's models: `ghst-trainer-vehicles.txt` beside the DLL, one model name a line
+//! The "By model name" page's models: `ghst-trainer-zh-vehicles.txt` beside the DLL, one model name a line
 //! (`#` starts a comment), else the menu's defaults.
 
 use std::path::Path;
 
 /// The list's name, beside the DLL.
-pub const FILE_NAME: &str = "ghst-trainer-vehicles.txt";
+pub const FILE_NAME: &str = "ghst-trainer-zh-vehicles.txt";
 
 /// The model names in a list's text, in order: words of letters, digits and `_` only (a model's name), each
 /// with what was wrong with the others.

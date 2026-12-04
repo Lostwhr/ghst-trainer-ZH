@@ -80,7 +80,7 @@ pub enum Feat {
     Waypoint,
     /// A weapon by its item hash.
     Weapon(u32),
-    /// The `[trainer] weapons` of `ghst-trainer.ini`.
+    /// The `[trainer] weapons` of `ghst-trainer-zh.ini`.
     Loadout,
 }
 
@@ -94,7 +94,7 @@ pub const KEEP_EVERY: u64 = 60;
 /// The engine's state as last read (the menu's thread may not call a native).
 static ENGINE_ON: AtomicBool = AtomicBool::new(false);
 
-/// `ghst-trainer.ini`, for the loadout and F5's vehicle.
+/// `ghst-trainer-zh.ini`, for the loadout and F5's vehicle.
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
 pub fn configure(config: Config) {
@@ -364,7 +364,7 @@ fn viper_missing(game: &Game, f: Feat) -> Option<String> {
     }
     if let Some(site) = game.engine.first_missing(need.engine) {
         return Some(format!(
-            "Not in this executable: VIper's engine site {site} was not found (VIper's sites are for the 1.0.2.1 build; see ghst-trainer.log)."
+            "Not in this executable: VIper's engine site {site} was not found (VIper's sites are for the 1.0.2.1 build; see ghst-trainer-zh.log)."
         ));
     }
     (!game.sites.has(need.sites))

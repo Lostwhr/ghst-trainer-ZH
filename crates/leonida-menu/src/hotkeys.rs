@@ -131,11 +131,14 @@ pub fn refused(chord: Chord) -> Option<String> {
     None
 }
 
-/// One of VIper's trainer actions: its name in `ghst-trainer.ini`, its default chord (VIper's, unless VIper's is one of
+/// One of VIper's trainer actions: its name in `ghst-trainer-zh.ini`, its default chord (VIper's, unless VIper's is one of
 /// [`VICTORY_KEYS`]), the menu item it presses and whether that item is a toggle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Action {
+    /// Its name in `ghst-trainer-zh.ini` (ASCII, unchanged by the Chinese edition).
     pub name: &'static str,
+    /// Its name on screen.
+    pub label: &'static str,
     pub default: Chord,
     /// VIper's own key for it.
     pub viper: &'static str,
@@ -148,6 +151,7 @@ pub struct Action {
 pub const ACTIONS: [Action; 9] = [
     Action {
         name: "spawn_vehicle",
+        label: "生成载具",
         default: Chord::key(0x74),
         viper: "F5",
         item: "hotkey.spawn_vehicle",
@@ -155,6 +159,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "give_weapons",
+        label: "发放装备",
         default: Chord::key(0x75),
         viper: "F6",
         item: "weapons.loadout",
@@ -162,6 +167,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "clear_wanted",
+        label: "清除通缉",
         default: Chord::shift(0x74),
         viper: "F7",
         item: "player.clear_wanted",
@@ -169,6 +175,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "never_wanted",
+        label: "永不通缉",
         default: Chord::shift(0x75),
         viper: "F8",
         item: "player.never_wanted",
@@ -176,6 +183,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "invincible",
+        label: "无敌",
         default: Chord::shift(0x79),
         viper: "F9",
         item: "player.god",
@@ -183,6 +191,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "spawn_companion",
+        label: "生成同伴",
         default: Chord::key(0x79),
         viper: "F10",
         item: "world.companion",
@@ -190,6 +199,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "spawn_prop",
+        label: "生成道具",
         default: Chord::key(0x7A),
         viper: "F11",
         item: "world.prop",
@@ -197,6 +207,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "inspect",
+        label: "检视",
         default: Chord::key(0x7B),
         viper: "F12",
         item: "world.inspect",
@@ -204,6 +215,7 @@ pub const ACTIONS: [Action; 9] = [
     },
     Action {
         name: "look",
+        label: "看前方",
         default: Chord::shift(0x7B),
         viper: "Shift+F12",
         item: "world.look",
@@ -227,16 +239,16 @@ impl Bindings {
         let i = ACTIONS
             .iter()
             .position(|a| a.name == name)
-            .ok_or_else(|| format!("{name}: no such action"))?;
+            .ok_or_else(|| format!("{name}：没有这个动作"))?;
         if value.trim().eq_ignore_ascii_case("off") || value.trim().is_empty() {
             self.0[i] = None;
             return Ok(());
         }
         let chord = parse_chord(value)
-            .map_err(|why| format!("{name}: {why}; kept {}", ACTIONS[i].default.name()))?;
+            .map_err(|why| format!("{name}：{why}；保留 {}", ACTIONS[i].default.name()))?;
         if let Some(why) = refused(chord) {
             return Err(format!(
-                "{name}: {why}; kept {}",
+                "{name}：{why}；保留 {}",
                 self.0[i].map_or("off".into(), Chord::name)
             ));
         }
@@ -257,20 +269,20 @@ impl Bindings {
         Ok(())
     }
 
-    /// Text for the log and the About line: `name=chord` pairs.
+    /// Text for the log and the About line: `chord label` pairs, off ones too.
     pub fn describe(&self) -> String {
         ACTIONS
             .iter()
             .zip(&self.0)
-            .map(|(a, c)| format!("{} {}", c.map_or("off".into(), Chord::name), a.name))
+            .map(|(a, c)| format!("{} {}", c.map_or("关闭".into(), Chord::name), a.label))
             .collect::<Vec<_>>()
-            .join(", ")
+            .join("，")
     }
 }
 
 static BINDINGS: std::sync::OnceLock<Bindings> = std::sync::OnceLock::new();
 
-/// The hotkeys from `ghst-trainer.ini` (once, before the menu starts; later calls change nothing).
+/// The hotkeys from `ghst-trainer-zh.ini` (once, before the menu starts; later calls change nothing).
 pub fn configure(bindings: Bindings) {
     let _ = BINDINGS.set(bindings);
 }
@@ -365,8 +377,8 @@ mod tests {
         // VIper's keys where they are free; F7, F8, F9 moved.
         assert_eq!(
             b.describe(),
-            "F5 spawn_vehicle, F6 give_weapons, Shift+F5 clear_wanted, Shift+F6 never_wanted, \
-             Shift+F10 invincible, F10 spawn_companion, F11 spawn_prop, F12 inspect, Shift+F12 look"
+            "F5 生成载具，F6 发放装备，Shift+F5 清除通缉，Shift+F6 永不通缉，\
+             Shift+F10 无敌，F10 生成同伴，F11 生成道具，F12 检视，Shift+F12 看前方"
         );
         for vk in VICTORY_KEYS {
             assert!(

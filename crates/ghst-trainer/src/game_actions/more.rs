@@ -1,6 +1,6 @@
 //! The v0.4.0 rows done with the game's natives (each one checked in the NativeDB, [`super::nat`]), and the fixes
 //! of v0.3.1's Heal and wanted-level rows. A row whose natives this run did not find is dimmed with the native's
-//! name as the reason, and listed in `ghst-trainer.log` at start.
+//! name as the reason, and listed in `ghst-trainer-zh.log` at start.
 //!
 //! Most of the ways are ViceMenu's (0x000NULL/ViceHook, MIT, `menu/menu.cpp`; lines cited per row): the natives,
 //! their arguments and how often a held state is given again (every frame, or every 500 ms). Nitrous and the
@@ -95,13 +95,13 @@ pub enum M {
 }
 
 /// Customize rows no native of this game's table can do: shown dimmed, with why.
-pub const NO_NATIVE: &str = "Not in this game: the GTA VI native table (NativeDB, 6829 natives for 1.0.2.1) has no setter for this (no vehicle colour, mod, tint or wheel natives).";
+pub const NO_NATIVE: &str = "这个游戏里没有：GTA VI 的 native 表（NativeDB，1.0.2.1 版共 6829 个 native）里没有对应的设置函数（没有车辆颜色、改装、贴膜或轮毂的 native）。";
 
 /// The neon rows: v0.4.2's single Neon toggle called SUPPRESS_NEONS_ON_VEHICLE (inferred-medium), which hides neons
 /// and cannot turn one on, so "Neon on" did nothing visible. The table has no native to turn a zone (front, sides,
 /// rear) on or to set a neon colour; VIper's `Vehicle::set_neon_color` is only an open feature request
 /// (`README.md`, "Requesting Missing VIper APIs"), and gta6master, KillianG and fro-trainer have no neon at all.
-pub const NO_NEON: &str = "Not in this game yet: the GTA VI native table (NativeDB, 6829 natives for 1.0.2.1) has no native to turn a neon zone (front, sides, rear) on or to set a neon colour, and no trainer we may read has one. Dimmed until one is verified.";
+pub const NO_NEON: &str = "这个游戏里还没有：GTA VI 的 native 表（NativeDB，1.0.2.1 版共 6829 个 native）里没有开启霓虹区（前、侧、后）或设置霓虹颜色的 native，能参考的修改器也都没有。验证之前一直灰显。";
 
 /// The old headlight tint row: `_SET_LIGHTS_COLOR_FOR_ENTITY` (NativeDB confidence "guide") sets the lights' colour,
 /// not neon. v0.4.2's log ends right after the fifth change (Black, Red, Orange, Yellow, Green) with the game gone.
@@ -351,7 +351,7 @@ pub fn natives(m: M) -> Vec<N> {
 pub fn missing_of(game: &Game, list: &[N]) -> Option<String> {
     list.iter()
         .find(|n| game.natives.find(n.hash).is_none())
-        .map(|n| format!("Not in this executable: the game's native {} was not found (its row stays dimmed; see ghst-trainer.log).", n.name))
+        .map(|n| format!("这个可执行文件里没有：找不到游戏的 native {}（这一行会保持灰显；详见 ghst-trainer-zh.log）。", n.name))
 }
 
 pub fn missing(game: &Game, m: M) -> Option<String> {
@@ -472,7 +472,7 @@ pub fn value(m: M) -> Value {
 pub fn ask(m: M, value: Value) -> Result<bool, String> {
     if let M::Attribute(c, a) = m {
         let Value::Number(v) = value else {
-            return Err("an attribute takes a number".into());
+            return Err("属性需要一个数字".into());
         };
         ATTR[c * 4 + a].store(v.clamp(0.0, 100.0) as u32, Ordering::Relaxed);
         return Ok(true);
@@ -659,7 +659,7 @@ impl Game {
         if p.iter().all(|c| c.is_finite() && c.abs() < 1.0e6) {
             Ok(p)
         } else {
-            Err("the position does not read".into())
+            Err("读不到位置".into())
         }
     }
 
@@ -669,7 +669,7 @@ impl Game {
     /// As [`Game::call`].
     unsafe fn put(&self, e: H, p: [f32; 3]) -> Result<(), String> {
         if !p.iter().all(|c| c.is_finite()) {
-            return Err("the place is not a number".into());
+            return Err("位置不是一个数字".into());
         }
         let s = v3(p);
         // SAFETY: forwarded; nine slots.
@@ -904,11 +904,11 @@ impl Game {
                 }
                 M::GoOther => {
                     let r = self.call(N::VI_GET_SECONDARY_PLAYER_PED, &[])?;
-                    let o = nonzero([r[0], r[1]]).ok_or("the other character is not available")?;
+                    let o = nonzero([r[0], r[1]]).ok_or("另一个角色不可用")?;
                     let p = self.coords_of(o)?;
                     // ViceMenu menu.cpp:165: a parked character sits off the map.
                     if !(-100.0..=3000.0).contains(&p[2]) {
-                        return Err("the other character is parked off the map".into());
+                        return Err("另一个角色在地图之外".into());
                     }
                     let to = self.offset_of(o, [0.0, -2.5, 0.0])?;
                     self.put(self.mover_h()?, to)?;
@@ -916,7 +916,7 @@ impl Game {
                 }
                 M::BringOther => {
                     let r = self.call(N::VI_GET_SECONDARY_PLAYER_PED, &[])?;
-                    let o = nonzero([r[0], r[1]]).ok_or("the other character is not available")?;
+                    let o = nonzero([r[0], r[1]]).ok_or("另一个角色不可用")?;
                     let to = self.offset_of(self.ped_h()?, [0.0, 2.5, 0.0])?;
                     self.put(o, to)?;
                     Ok("brought the other character".into())
@@ -1092,7 +1092,7 @@ impl Game {
                     != 0;
                 if !ok {
                     return Err(format!(
-                        "the game refused the {} statistic",
+                        "游戏拒绝了 {} 这个统计值",
                         ATTRIBUTE_LABELS[a]
                     ));
                 }
