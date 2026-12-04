@@ -95,7 +95,7 @@ impl Game {
                 let r = self.call(N::PLAYER_PED_ID, &[])?;
                 let me = [r[0], r[1]];
                 if me == [0, 0] {
-                    return Err("there is no player".into());
+                    return Err("游戏里还没有玩家".into());
                 }
                 let before = self.health(me);
                 if let Some((_, max)) = before
@@ -122,10 +122,10 @@ impl Game {
                 said.push(format!("heal path natives: health {before:?} -> {after:?} (hp, most), {vitals} vitals filled"));
             }
         } else {
-            said.push("heal: the natives were not found".into());
+            said.push("治疗：没找到对应的 native".into());
         }
         if short && !self.sites.has(CHEAT_SITES) && !by_natives {
-            return Err("neither the heal natives nor the game's cheat were found".into());
+            return Err("治疗的 native 和游戏的作弊都没找到".into());
         }
         if short && self.sites.has(CHEAT_SITES) {
             let table = self
@@ -190,7 +190,7 @@ impl Game {
             let r = self.call(N::PLAYER_PED_ID, &[])?;
             let me = [r[0], r[1]];
             if me == [0, 0] {
-                return Err("there is no player".into());
+                return Err("游戏里还没有玩家".into());
             }
             self.call(N::CLEAR_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?;
             if level > 0 {
@@ -222,7 +222,7 @@ impl Game {
                     true
                 }
                 Err(why) => {
-                    said.push(format!("natives not used ({why})"));
+                    said.push(format!("没有使用 native（{why}）"));
                     false
                 }
             };
@@ -273,7 +273,7 @@ impl Game {
                     CAP.store(cap, Ordering::Relaxed);
                     log(&format!(
                         "update {frame}: never wanted {}: the most stars set to {cap}",
-                        if on { "on" } else { "off" }
+                        if on { "开" } else { "关" }
                     ));
                 }
                 Err(why) => log(&format!("update {frame}: never wanted: {why}")),

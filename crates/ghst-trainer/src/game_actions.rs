@@ -551,13 +551,13 @@ impl Game {
     fn ready(&self, sites: &[Site], needs_player: bool) -> Result<(), String> {
         if BROKEN.load(Ordering::Relaxed) {
             return Err(
-                "Stopped: the trainer's own work in the title failed once (see ghst-trainer-zh.log)."
+                "已停止：修改器在游戏里的操作失败过一次（详见 ghst-trainer-zh.log）。"
                     .into(),
             );
         }
         if !self.sites.has(sites) {
             return Err(
-                "Not in this executable: the title's code for it was not found (another build)."
+                "本版本里没有：没找到它对应的游戏代码（可能换了版本）。"
                     .into(),
             );
         }
@@ -592,7 +592,7 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn wanted_sites(&self, level: i32) -> Result<String, String> {
-        let missing = "the title's code for it was not found";
+        let missing = "没找到它对应的游戏代码";
         let level = level.clamp(0, 6);
         let ped = self.ped().ok_or("没有玩家")?;
         let Some(set) = self.at(Site::WantedSet) else {
@@ -601,7 +601,7 @@ impl Game {
         // SAFETY: forwarded from this function's contract.
         let now = unsafe { self.wanted_level(ped) }.ok_or("玩家还没有通缉状态")?;
         if now == level {
-            return Ok(format!("wanted level already {level}"));
+            return Ok(format!("通缉等级已经是 {level} 级了"));
         }
         let set: unsafe extern "win64" fn(usize, i32, u32, u32, u32) =
             // SAFETY: the address of the title's function, found by its pattern.
@@ -622,7 +622,7 @@ impl Game {
         // SAFETY: forwarded from this function's contract.
         let after = unsafe { self.wanted_level(ped) }.unwrap_or(-1);
         WANTED.store(after, Ordering::Relaxed);
-        Ok(format!("wanted level {now} -> {level} asked, now {after}"))
+        Ok(format!("通缉等级 {now} → {level} 已请求，现在 {after}"))
     }
 
     /// Does one request.
@@ -630,12 +630,12 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn perform(&self, request: &Request, frame: u64) -> Result<String, String> {
-        let missing = "the title's code for it was not found";
+        let missing = "没找到它对应的游戏代码";
         match *request {
             Request::Cheat(number) => {
                 if number >= places::CHEATS {
                     return Err(format!(
-                        "cheat {number}: the title's table has {} cheats",
+                        "作弊 {number}：游戏的表里只有 {} 个作弊",
                         places::CHEATS
                     ));
                 }
@@ -648,7 +648,7 @@ impl Game {
                 let handler = mem::read_u64(table + number as usize * 8).unwrap_or(0) as usize;
                 if !(self.base..self.base + self.size).contains(&handler) {
                     return Err(format!(
-                        "cheat {number}: the table's entry is not code of the title"
+                        "作弊 {number}：表里那一项不是游戏的代码"
                     ));
                 }
                 let dispatch: unsafe extern "win64" fn(*const u32) =
@@ -656,7 +656,7 @@ impl Game {
                     unsafe { std::mem::transmute(dispatch) };
                 // SAFETY: what the title does with a typed cheat: the dispatcher with the cheat's number.
                 unsafe { dispatch(&number) };
-                Ok(format!("cheat {number} run by the title"))
+                Ok(format!("游戏已执行作弊 {number}"))
             }
             // SAFETY: forwarded from this function's contract.
             Request::Wanted(level) => unsafe { self.wanted(level) },
@@ -677,7 +677,7 @@ impl Game {
                     unsafe { std::mem::transmute(set) };
                 // SAFETY: the title's own setter of the time of day, three numbers in range.
                 unsafe { set(hour, minute, second) };
-                Ok(format!("time {before:?} -> {:?}", self.clock()))
+                Ok(format!("时间 {before:?} → {:?}", self.clock()))
             }
             Request::Hour(hour) => {
                 let (_, minute, _) = self.clock().ok_or("读不到时钟")?;
@@ -712,18 +712,18 @@ impl Game {
                 let at = self.at(Site::ClockPaused).ok_or(missing)?;
                 // The title's own setter is this one store.
                 if !mem::write(at, &[u8::from(paused)]) {
-                    return Err("the clock's switch could not be written".into());
+                    return Err("写不进时钟开关".into());
                 }
                 Ok(format!(
-                    "clock {}",
-                    if paused { "stopped" } else { "running" }
+                    "时钟：{}",
+                    if paused { "已停" } else { "在走" }
                 ))
             }
             Request::Weather(index) => {
                 let weather = self.weather().ok_or("读不到天气表")?;
                 if index as usize >= weather.hashes.len() {
                     return Err(format!(
-                        "weather {index}: the title has {} types",
+                        "天气 {index}：游戏只有 {} 种天气",
                         weather.hashes.len()
                     ));
                 }
@@ -737,7 +737,7 @@ impl Game {
                 unsafe { force(index, 0) };
                 let after = self.weather().map(|w| (w.prev, w.next, w.forced as i32));
                 Ok(format!(
-                    "weather type {index} forced (was {} -> {}), now {after:?}",
+                    "天气类型 {index} 已强制（原 {} → {}），现在 {after:?}",
                     weather.prev, weather.next
                 ))
             }
@@ -765,7 +765,7 @@ impl Game {
                 unsafe { self.call(nat::N::REQUEST_MODEL, &[key, 1]) }?;
                 *SPAWN_HELD.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, Instant::now()));
                 Ok(format!(
-                    "vehicle {key:#018x}: model asked for, spawned in {} ms (model hold)",
+                    "载具 {key:#018x}：已请求模型，{} 毫秒后生成（模型保持）",
                     SPAWN_HOLD.as_millis()
                 ))
             }
@@ -784,7 +784,7 @@ impl Game {
                     (Class::Boat, Some(me)) => match unsafe { self.water_near(me, false) } {
                         Ok(Some(w)) => Some(w),
                         Ok(None) => return Err(format!(
-                            "Boat not spawned: there is no open water within {:.0} m of you. Go to the shore, a dock or onto the water, then try again.",
+                            "船没有生成：你周围 {:.0} 米内没有开阔水面。先到岸边、码头或水面上，再试一次。",
                             place::WATER_NEAR
                         )),
                         Err(why) => return Err(format!("船没生成：无法检查你附近的水面（{why}）。")),
@@ -802,20 +802,20 @@ impl Game {
                 };
                 let ground = match (self.watch_spawn(key, frame, water), water) {
                     (Ok(()), Some([x, y, h])) => format!(
-                        "it is set on the water at ({x:.1}, {y:.1}, {h:.1}) when it shows up"
+                        "它出现时会被放到水面上 ({x:.1}, {y:.1}, {h:.1})"
                     ),
-                    (Ok(()), None) => "it is set on the ground when it shows up".to_owned(),
+                    (Ok(()), None) => "它出现时会被放到地面上".to_owned(),
                     (Err(why), Some(_)) => {
                         return Err(format!(
-                            "Boat not spawned: it could not be moved onto the water ({why})."
+                            "船没有生成：没法把它移到水面上（{why}）。"
                         ));
                     }
-                    (Err(why), None) => format!("it is left where the game puts it: {why}"),
+                    (Err(why), None) => format!("留在游戏放它的位置：{why}"),
                 };
                 // SAFETY: what the title's vehicle cheats do on this thread: the spawn with a model's key.
                 unsafe { call(key) };
                 Ok(format!(
-                    "vehicle {key:#018x} asked of the title's spawn (+{:#x}); {ground}",
+                    "载具 {key:#018x} 已交给游戏的生成函数（+{:#x}）；{ground}",
                     spawn - self.base
                 ))
             }
@@ -830,8 +830,8 @@ impl Game {
                 // SAFETY: as above; SET_ENTITY_INVINCIBLE with the reference's two slots and on or off.
                 unsafe { self.native(SET_ENTITY_INVINCIBLE, &[me[0], me[1], u64::from(on)]) }?;
                 Ok(format!(
-                    "god mode {} (the player's reference {:#x} {:#x})",
-                    if on { "on" } else { "off" },
+                    "无敌：{}（玩家引用 {:#x} {:#x}）",
+                    if on { "开" } else { "关" },
                     me[0],
                     me[1]
                 ))
@@ -856,7 +856,7 @@ impl Game {
                 // SAFETY: forwarded from this function's contract.
                 let world = unsafe { self.world_position() };
                 Ok(format!(
-                    "the player set at ({:.1}, {:.1}, {:.1}); now at {world:?} in the world ({:?} as the ped keeps it)",
+                    "玩家已设到 ({:.1}, {:.1}, {:.1})；世界里现在在 {world:?}（人物实际保留 {:?}）",
                     to[0],
                     to[1],
                     to[2],
@@ -903,7 +903,7 @@ impl Game {
         let rva = self
             .natives
             .find(hash)
-            .ok_or_else(|| format!("native {hash:#018x}: not found in this executable"))?;
+            .ok_or_else(|| format!("native {hash:#018x}：本版本里没有"))?;
         if args.len() > NATIVE_SLOTS {
             return Err(format!(
                 "native {hash:#018x}: at most {NATIVE_SLOTS} arguments"
@@ -944,7 +944,7 @@ impl Game {
         match target {
             Some(to) if seen >= 2 && (self.base..self.base + self.size).contains(&to) => Ok(to),
             _ => Err(format!(
-                "the title's vehicle spawn was not found ({seen} cheats of its form)"
+                "没找到游戏的载具生成（同形式的作弊有 {seen} 个）"
             )),
         }
     }
@@ -1254,7 +1254,7 @@ pub fn teleport(to: [f32; 3]) -> Result<String, String> {
     teleports_ready()?;
     ask(Request::Teleport { to });
     Ok(format!(
-        "Asked the title to set the player at ({:.1}, {:.1}, {:.1}).",
+        "已请求游戏把玩家放到 ({:.1}, {:.1}, {:.1})。",
         to[0], to[1], to[2]
     ))
 }
@@ -1267,7 +1267,7 @@ pub fn teleports_ready() -> Result<(), String> {
         .all(|&hash| game.natives.find(hash).is_some())
     {
         return Err(
-            "Not in this executable: the title's natives for teleports were not found.".into(),
+            "本版本里没有：没找到传送用的游戏 native。".into(),
         );
     }
     game.ready(&[], true)
@@ -1279,7 +1279,7 @@ fn running() -> Result<&'static Game, String> {
         return Ok(game);
     }
     Err(init().reason(since_attach()).unwrap_or_else(|| {
-        "Not yet (step 3 of 4, the scan): the game's code is being set up.".into()
+        "还没好（第 3/4 步，扫描）：游戏代码正在定位。".into()
     }))
 }
 
@@ -1379,7 +1379,7 @@ fn available(id: &str) -> Option<Result<(), String>> {
                 .all(|&hash| game.natives.find(hash).is_some())
                 .then_some(())
                 .ok_or_else(|| {
-                    "Not in this executable: the title's natives for it were not found.".to_owned()
+                    "本版本里没有：没找到它对应的游戏 native。".to_owned()
                 })
         }),
         id if id.starts_with(MODEL_PREFIX) => game
@@ -1471,12 +1471,12 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
                 Value::Bool(false) => " off",
                 _ => "",
             };
-            Some(format!("Asked the title: {id}{state}."))
+            Some(format!("已请求游戏：{id}{state}。"))
         }));
     }
     if let Some(extra) = viper_port::feat(id) {
         ask(Request::Port(extra, value));
-        return Some(Ok(Some(format!("Asked the title: {id}."))));
+        return Some(Ok(Some(format!("已请求游戏：{id}。"))));
     }
     if more::no_native(id) {
         return Some(Err(more::no_native_why(id)
@@ -1491,7 +1491,7 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
                 Value::Bool(false) => " off",
                 _ => "",
             };
-            Some(format!("Asked the game: {id}{state}."))
+            Some(format!("已请求游戏：{id}{state}。"))
         }));
     }
     if risky::ours(id) {
@@ -1499,13 +1499,13 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             Some(risky::Ask::Grant(amount)) => {
                 ask(Request::Money(amount));
                 Some(format!(
-                    "Money (ONLINE/RISKY): ${amount} asked for; every step is in ghst-trainer-zh.log."
+                    "金钱（线上 / 高风险）：已请求 ${amount}；每一步都记在 ghst-trainer-zh.log 里。"
                 ))
             }
             Some(risky::Ask::Write(amount)) => {
                 ask(Request::SetCash(amount));
                 Some(format!(
-                    "Set cash (RISKY): ${amount} more asked for, up to ${}; back up your save first. Every step is in ghst-trainer-zh.log.",
+                    "设定现金（高风险）：请求再加 ${amount}，最多到 ${}；请先备份存档。每一步都记在 ghst-trainer-zh.log 里。",
                     risky::MAX_CASH
                 ))
             }
@@ -1515,19 +1515,19 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
     Some(match (id, value) {
         ("player.heal", _) => asked(
             Request::Heal,
-            "Healing: natives first, the game's cheat if still short.".into(),
+            "正在治疗：先用 native，仍然不够时走游戏的作弊。".into(),
         ),
         ("hotkey.spawn_vehicle", _) => {
             let name = viper::config().vehicle.clone();
             asked(
                 Request::Spawn(model_key(&name)),
-                format!("Asked the title's vehicle spawn for {name}."),
+                format!("已请求游戏生成载具 {name}。"),
             )
         }
-        ("world.inspect", _) => asked(Request::Info, "Written to ghst-trainer-zh.log.".into()),
+        ("world.inspect", _) => asked(Request::Info, "已写入 ghst-trainer-zh.log。".into()),
         ("weather.natural", _) => asked(
             Request::WeatherFree,
-            "Asked for the weather to follow its cycle.".into(),
+            "已请求天气按自然循环变化。".into(),
         ),
         (id, _) if TIMES.iter().any(|(row, _, _)| *row == id) => {
             let (_, label, hour) = TIMES
@@ -1541,14 +1541,14 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
                     minute: 0,
                     second: 0,
                 },
-                format!("Asked for {label} ({hour}:00)."),
+                format!("已请求{label}（{hour}:00）。"),
             )
         }
         (id, _) if id.starts_with(MODEL_PREFIX) => {
             let name = &id[MODEL_PREFIX.len()..];
             asked(
                 Request::Spawn(model_key(name)),
-                format!("Asked the title's vehicle spawn for {name}."),
+                format!("已请求游戏生成载具 {name}。"),
             )
         }
         ("weapons.pickup", Value::Bool(on)) => leonida_menu::config::set_weapon_pickups(on)
@@ -1556,13 +1556,13 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
                 Some(format!(
                     "Weapons will be {}.",
                     if on {
-                        "dropped as pickups at your feet"
+                        "作为掉落物放在你脚下"
                     } else {
-                        "given into your inventory"
+                        "直接放进你的背包"
                     }
                 ))
             })
-            .map_err(|why| format!("The setting was changed for this session only: {why}"))
+            .map_err(|why| format!("这个设置只在本次运行有效：{why}"))
             .or_else(|why| {
                 Ok(Some(format!(
                     "Weapons will be {} ({why}).",
@@ -1575,14 +1575,14 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             }),
         ("ped.yourself", _) => asked(
             Request::Character(None),
-            "Asked to switch back to your own character.".into(),
+            "已请求换回你自己的人物。".into(),
         ),
         (id, _) if ped_hash(id).is_some() => {
             let hash = ped_hash(id).unwrap();
             asked(
                 Request::Character(Some(hash)),
                 format!(
-                    "Asked to play as {}.",
+                    "已请求扮演 {}。",
                     leonida_menu::peds::ped_of(hash)
                         .map_or_else(|| format!("{hash:#018x}"), |p| p.name.to_owned())
                 ),
@@ -1593,18 +1593,18 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             // Shown at once; the title's answer replaces it at its next update.
             WANTED.store(level, Ordering::Relaxed);
             let note = if NEVER_WANTED.load(Ordering::Relaxed) && level > 0 {
-                " Never wanted is on, so it is cleared again at once: turn Never wanted off first."
+                "「永不通缉」开着，所以马上又会被清零：请先关掉永不通缉。"
             } else {
                 ""
             };
             asked(
                 Request::Wanted(level),
-                format!("Asked for wanted level {level}.{note}"),
+                format!("已请求通缉 {level} 级。{note}"),
             )
         }
         ("player.clear_wanted", _) => asked(
             Request::Wanted(0),
-            "Asked for the wanted level to be cleared.".into(),
+            "已请求清除通缉。".into(),
         ),
         ("player.god", Value::Bool(on)) => {
             // Shown at once; kept up on the title's thread while on.
@@ -1612,9 +1612,9 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             asked(
                 Request::God(on),
                 if on {
-                    "God mode: the title is asked to make the player invincible."
+                    "无敌：已请求游戏让玩家无敌。"
                 } else {
-                    "God mode off."
+                    "无敌已关闭。"
                 }
                 .into(),
             )
@@ -1623,25 +1623,25 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             NEVER_WANTED.store(on, Ordering::Relaxed);
             Ok(Some(
                 if on {
-                    "The wanted level is cleared whenever it rises."
+                    "通缉一升高就清除。"
                 } else {
-                    "The wanted level is the title's again."
+                    "通缉重新交回游戏管理。"
                 }
                 .into(),
             ))
         }
         ("time.hour", Value::Number(hour)) => {
             let hour = (hour.round() as i32).rem_euclid(24);
-            asked(Request::Hour(hour), format!("Asked for {hour}:00."))
+            asked(Request::Hour(hour), format!("已请求 {hour}:00。"))
         }
-        ("time.forward", _) => asked(Request::Hours(1), "Asked for an hour on.".into()),
-        ("time.back", _) => asked(Request::Hours(-1), "Asked for an hour back.".into()),
+        ("time.forward", _) => asked(Request::Hours(1), "已请求把时间往后推一小时。".into()),
+        ("time.back", _) => asked(Request::Hours(-1), "已请求把时间往前推一小时。".into()),
         ("time.paused", Value::Bool(on)) => asked(
             Request::ClockPaused(on),
             if on {
-                "Asked for the clock to stop."
+                "已请求让时钟停住。"
             } else {
-                "Asked for the clock to run."
+                "已请求让时钟继续走。"
             }
             .into(),
         ),
@@ -1649,26 +1649,26 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
             CLOCK_SYNC.store(on, Ordering::Relaxed);
             Ok(Some(
                 if on {
-                    "The time of day follows the PC's clock."
+                    "游戏时间跟随电脑时钟。"
                 } else {
-                    "The time of day is the title's again."
+                    "时间重新交回游戏管理。"
                 }
                 .into(),
             ))
         }
         ("weather.type", Value::Index(choice)) => {
             let Some(&(name, hash)) = WEATHERS.get(choice) else {
-                return Some(Err("No such weather.".into()));
+                return Some(Err("没有这种天气。".into()));
             };
             match game
                 .weather()
                 .map(|w| (index_of(&w.hashes, hash), w.hashes.len()))
             {
                 Some((Some(index), _)) => {
-                    asked(Request::Weather(index as u32), format!("Asked for {name}."))
+                    asked(Request::Weather(index as u32), format!("已请求天气：{name}。"))
                 }
                 Some((None, count)) => Err(format!(
-                    "The title has no weather type named {name} (it has {count} types)."
+                    "游戏里没有叫 {name} 的天气（一共 {count} 种）。"
                 )),
                 None => Err("游戏的天气类型还没加载。".into()),
             }
@@ -1680,9 +1680,9 @@ fn apply(id: &str, value: Value) -> Option<Result<Option<String>, String>> {
                 Request::WeatherFree
             },
             if on {
-                "Asked for the weather to stay as it is."
+                "已请求让天气保持不变。"
             } else {
-                "Asked for the weather to run again."
+                "已请求让天气继续变化。"
             }
             .into(),
         ),

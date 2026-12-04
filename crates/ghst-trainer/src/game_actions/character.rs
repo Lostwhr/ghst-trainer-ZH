@@ -78,7 +78,7 @@ impl Game {
         let me = unsafe { self.native(PLAYER_PED_ID, &[]) }?;
         (me[0] != 0 || me[1] != 0)
             .then_some([me[0], me[1]])
-            .ok_or_else(|| "there is no player".into())
+            .ok_or_else(|| "游戏里还没有玩家".into())
     }
 
     /// The player's current model hash.
@@ -115,14 +115,14 @@ impl Game {
         frame: u64,
     ) -> Result<String, String> {
         if unsafe { self.in_a_vehicle() }? {
-            return Err("Character not changed: get out of the vehicle first.".into());
+            return Err("没有换人：请先下车。".into());
         }
         let now = unsafe { self.player_model() }?;
         let want = match hash {
             None => {
                 let original = ORIGINAL.load(Ordering::Relaxed);
                 if original == 0 {
-                    return Err("Character not changed: you're already yourself (no earlier swap to go back from).".into());
+                    return Err("没有换人：你本来就是你自己的模型（之前没换过，无法换回）。".into());
                 }
                 original
             }
@@ -130,10 +130,10 @@ impl Game {
         };
         if want == now && hash.is_none() {
             ORIGINAL.store(0, Ordering::Relaxed);
-            return Ok("character: already your own model".into());
+            return Ok("人物：已经是你自己的模型了".into());
         }
         if want == now {
-            return Ok(format!("character: already {}", name_of(want)));
+            return Ok(format!("人物：已经是 {}", name_of(want)));
         }
         *pending() = Some(Pending { hash, since: frame });
         refresh_busy();
@@ -141,11 +141,11 @@ impl Game {
         unsafe { self.keep_character(frame) }?;
         if pending().is_some() {
             Ok(format!(
-                "character: requesting {} (waiting for the model to load)",
+                "人物：正在请求 {}（等待模型加载）",
                 name_of(want)
             ))
         } else {
-            Ok(format!("character: now {}", name_of(want)))
+            Ok(format!("人物：现在是 {}", name_of(want)))
         }
     }
 
@@ -160,7 +160,7 @@ impl Game {
         if unsafe { self.in_a_vehicle() }? {
             *pending() = None;
             refresh_busy();
-            let why = "Character not changed: you got into a vehicle while the model was loading.";
+            let why = "没有换人：模型加载期间你上了车。";
             knobs::notify(why, true);
             return Err(why.into());
         }
@@ -172,7 +172,7 @@ impl Game {
         if want == 0 {
             *pending() = None;
             refresh_busy();
-            return Err("Character not changed: no model to restore.".into());
+            return Err("没有换人：没有可以恢复的模型。".into());
         }
         // SAFETY: forwarded; REQUEST_MODEL (hash, true), HAS_MODEL_LOADED (hash).
         unsafe { self.native(REQUEST_MODEL, &[want, 1]) }?;
@@ -183,7 +183,7 @@ impl Game {
                 refresh_busy();
                 let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[want]) };
                 let why = format!(
-                    "Character not changed: {} did not load in {} updates (about 5 s).",
+                    "没有换人：{} 在 {} 次更新（约 5 秒）内没有加载出来。",
                     name_of(want),
                     MODEL_WAIT
                 );
@@ -207,7 +207,7 @@ impl Game {
         }
         if got != want {
             let why = format!(
-                "Character not changed: the game kept {} after asking for {}.",
+                "没有换人：请求换成 {} 之后游戏仍然保留了 {}。",
                 name_of(got),
                 name_of(want)
             );
@@ -215,9 +215,9 @@ impl Game {
             return Err(why);
         }
         let line = if p.0.is_none() {
-            format!("character: back to your own model ({})", name_of(want))
+            format!("人物：已换回你自己的模型（{}）", name_of(want))
         } else {
-            format!("character: now {} (was {})", name_of(want), name_of(now))
+            format!("人物：现在是 {}（原来是 {}）", name_of(want), name_of(now))
         };
         log(&format!("update {frame}: {line}"));
         knobs::notify(&line, false);

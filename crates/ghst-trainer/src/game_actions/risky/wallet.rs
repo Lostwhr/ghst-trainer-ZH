@@ -349,7 +349,7 @@ impl Game {
         let hash = super::super::read_u32(definition + DEFINITION_HASH);
         if definition == 0 || hash != Some(CASH_ITEM) {
             return Err(format!(
-                "the item at {item:#x} is not cash (type {hash:x?})"
+                "地址 {item:#x} 上的东西不是现金（类型 {hash:x?}）"
             ));
         }
         let amount = mem::read_u64(item + ITEM_QUANTITY)
@@ -376,14 +376,14 @@ impl Game {
     ) -> Result<String, String> {
         missing_here(self)?;
         if BUSY.swap(true, Ordering::Relaxed) {
-            return Err("money is already being added".into());
+            return Err("正在加钱，请等它加完".into());
         }
         // SAFETY: forwarded; the gates passed.
         let done = unsafe { self.set_cash_now(amount, frame) };
         if done.is_err() {
             BUSY.store(false, Ordering::Relaxed);
         }
-        done.map_err(|why| format!("Cash not set: {why}."))
+        done.map_err(|why| format!("没有设定现金：{why}。"))
     }
 
     unsafe fn set_cash_now(&self, amount: u32, frame: u64) -> Result<String, String> {
@@ -398,7 +398,7 @@ impl Game {
         // SAFETY: forwarded.
         let owner = unsafe { self.inventory() };
         if owner < 0x10000 {
-            return Err("the player's inventory was not given".into());
+            return Err("没拿到玩家的背包".into());
         }
         // SAFETY: forwarded.
         let (item, before) = unsafe { self.cash_item(owner) }?;
@@ -408,18 +408,18 @@ impl Game {
         ));
         if !before.agree() {
             return Err(format!(
-                "the game's readings of the cash do not agree ({}); nothing written",
+                "游戏里几处现金读数对不上（{}）；什么都没写",
                 before.describe()
             ));
         }
         let Some(after) = new_amount(before.item, i64::from(amount)) else {
             return Err(format!(
-                "the player already carries ${}, the most Set cash sets is ${MAX_CASH}",
+                "玩家身上已经是 ${}，设定现金最多只能设到 ${MAX_CASH}",
                 before.item
             ));
         };
         if !mem::write(item + ITEM_QUANTITY, &after.to_le_bytes()) {
-            return Err("the cash item's amount could not be written".into());
+            return Err("写不进现金物品的数额".into());
         }
         // SAFETY: forwarded.
         let now = unsafe { self.cash_item(owner) };
@@ -439,7 +439,7 @@ impl Game {
             at: Instant::now(),
         });
         Ok(format!(
-            "Set cash (RISKY): ${} -> ${after}; checking in {} s if the game keeps it (back up your save first).",
+            "设定现金（高风险）：${} → ${after}；{} 秒后检查游戏有没有保住它（请先备份存档）。",
             before.item,
             RECHECK.as_secs()
         ))
@@ -459,7 +459,7 @@ impl Game {
         // SAFETY: as the game's wallet-changed handler calls it.
         unsafe { post(total, cash, stash, bank) };
         format!(
-            "HUD update posted (total ${total}, cash ${cash}, stash ${stash}, bank ${bank}); the HUD may redraw only on the next purchase"
+            "已提交 HUD 刷新（总额 ${total}，现金 ${cash}，随身 ${stash}，银行 ${bank}）；HUD 可能要到下次买东西才重画"
         )
     }
 
@@ -478,7 +478,7 @@ impl Game {
         let same = unsafe { self.inventory() } == r.owner;
         let (line, warn) = if !same {
             (
-                "re-check skipped: the player's inventory changed".to_owned(),
+                "跳过复查：玩家的背包变了".to_owned(),
                 true,
             )
         } else {
@@ -496,7 +496,7 @@ impl Game {
                 ),
                 Ok((_, now)) => (
                     format!(
-                        "NOT kept: wrote ${} (was ${}), {} s later {}{}",
+                        "没保住：写入 ${}（原为 ${}），{} 秒后是 {}{}",
                         r.wrote,
                         r.before,
                         RECHECK.as_secs(),
@@ -512,7 +512,7 @@ impl Game {
             }
         };
         log(&format!("update {frame}: set cash (RISKY): {line}"));
-        knobs::notify(format!("Set cash: {line}"), warn);
+        knobs::notify(format!("设定现金：{line}"), warn);
         *slot = None;
         BUSY.store(false, Ordering::Relaxed);
         true

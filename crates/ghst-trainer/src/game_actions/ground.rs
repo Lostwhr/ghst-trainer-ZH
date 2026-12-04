@@ -234,12 +234,12 @@ impl Game {
     unsafe fn set_position(&self, ent: usize, at: [f32; 3], warp: bool) -> Result<(), String> {
         let slot = mem::read_u64(ent)
             .and_then(|vt| mem::read_u64(vt as usize + eng::VT_SET_POSITION))
-            .ok_or("its position setter does not read")? as usize;
+            .ok_or("读不到它的位置设置函数")? as usize;
         let known =
             [Engine::EntitySetPosition, Engine::VehicleSetPosition].map(|e| self.eng(e).ok());
         if !known.contains(&Some(slot)) {
             return Err(format!(
-                "its position setter (+{:#x}) is not one VIper knows",
+                "它的位置设置函数（+{:#x}）不是 VIper 认识的那个",
                 slot.wrapping_sub(self.base)
             ));
         }
@@ -279,12 +279,12 @@ impl Game {
         // SAFETY: as above.
         let (target, vehicle) = match unsafe { self.my_vehicle_ptr() } {
             Ok(v) => (v, true),
-            Err(_) => (self.ped().ok_or("there is no player")?, false),
+            Err(_) => (self.ped().ok_or("游戏里还没有玩家")?, false),
         };
-        let what = if vehicle { "your vehicle" } else { "you" };
+        let what = if vehicle { "你的载具" } else { "你" };
         // SAFETY: as above; the player or the vehicle they are in, live this update.
         unsafe { self.set_position(target, [x, y, high], true) }
-            .map_err(|why| format!("{what} could not be moved: {why}"))?;
+            .map_err(|why| format!("{what}没法移动：{why}"))?;
         *landing() = Some((
             Landing {
                 x,
@@ -297,7 +297,7 @@ impl Game {
         ));
         refresh_busy();
         Ok(format!(
-            "teleport: {what} to the waypoint ({x:.1}, {y:.1}, from {from}); terrain height {}; waiting at height {high:.1} for the ground to load",
+            "传送：把{what}送到导航点 ({x:.1}, {y:.1}, 从 {from})；地形高度 {}；在高度 {high:.1} 等待地面加载",
             terrain.map_or("not loaded".to_owned(), |h| format!("{h:.1}"))
         ))
     }
@@ -421,7 +421,7 @@ impl Game {
             .engine
             .first_missing(&[Engine::VehiclePool, Engine::VehiclePlaceOnGround])
         {
-            return Err(format!("VIper's engine site {site} was not found"));
+            return Err(format!("没找到 VIper 的引擎点位 {site}"));
         }
         let before = self
             .vehicles_of(key)?

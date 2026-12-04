@@ -60,8 +60,8 @@ jobs:
           ) | Set-Content -Path package/BUILD-INFO.txt -Encoding utf8
 
           Compress-Archive -Path package/* -DestinationPath "ghst-trainer-zh-$version.zip" -Force
-          Copy-Item "ghst-trainer-zh-$version.zip" package/
 
+          Write-Host "--- package/ ---"
           Get-ChildItem package | Format-Table Name, Length
           Get-FileHash package/ghst-trainer-zh.dll -Algorithm SHA256 | Format-List
           Get-FileHash "ghst-trainer-zh-$version.zip" -Algorithm SHA256 | Format-List
