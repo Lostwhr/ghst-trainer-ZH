@@ -19,10 +19,10 @@
 
 下方的版本条目是上游原始英文发布记录，原样保留以便对照。
 
-### 未发布：Larp 兼容
+### v0.4.6-zh.1（增补）：Larp 兼容
 
-只加 Larp 兼容，不动 GHST 的任何功能，也不重新汉化。移植自上游 PR #10（`fe38dc8`、`9aa4ddb`）中与 Larp
-直接相关的两处改动。
+版本名不变，仍为 **v0.4.6-zh.1**；本条目并入该版本的详情。只加 Larp 兼容，不动 GHST 的任何功能，也不重新汉化。
+移植自上游 PR #10（`fe38dc8`、`9aa4ddb`）中与 Larp 直接相关的两处改动。
 
 - **认得 `larp-image-*.dll`。** [Larp](https://github.com/gamingwithhomie/larp) 的加载器把游戏本体映射成
   `larp-image-<16 位十六进制>.dll`（`crates/larp-loader/src/prepare.rs`，v1.1.7 核对），GHST 原来只认
