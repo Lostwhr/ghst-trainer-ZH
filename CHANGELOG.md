@@ -36,8 +36,12 @@
   `%LOCALAPPDATA%\larp\mods`，见 README「配合 Larp 使用」。
 - 未改动：菜单文案、中文提示、配置键、所有菜单功能、原有快捷键、载具与武器数据、`CALL_BEFORE`、游戏特征签名、
   Hook 偏移、native 查找、内存保护与输入处理、GPL 与第三方声明。
-- **尚未实机验证。** 已对照 Larp v1.1.7（commit `84241f6`）源码核对；DLL 加载、镜像识别、Hook、扫描、
-  `Stage::Ready` 与 F4 开关菜单都需要在 Larp 里实际跑过才能算验证。
+- **实机验证（Larp v1.1.7，commit `84241f6`，Windows NVIDIA Stable）：** Larp 控制台 `Mod ghst-trainer-zh loaded
+  (D:\Games\larp\mods\ghst-trainer-zh.dll)`；日志首行 `into larp.exe (Larp: it maps the title as larp-image-*.dll)`；
+  `larp-image-b99f876b74d4a77f.dll … mapped by Larp`，`hooked its call at +0x1bae8a4`；扫描 18/20 点位、47/48 引擎
+  点位、6805 个 native；`Stage::Ready` 用时 1.5 秒；进入世界后钩子每帧跑通（`update 1951`），菜单动作的中文结果
+  写进日志（无敌、无限弹药、无限体力、快速奔跑、伤害类型、无布娃娃、通缉清零、生成同伴）。F4 打开与关闭中文
+  菜单已手动确认。
 
 ---
 
