@@ -19,6 +19,26 @@
 
 下方的版本条目是上游原始英文发布记录，原样保留以便对照。
 
+### 未发布：Larp 兼容
+
+只加 Larp 兼容，不动 GHST 的任何功能，也不重新汉化。移植自上游 PR #10（`fe38dc8`、`9aa4ddb`）中与 Larp
+直接相关的两处改动。
+
+- **认得 `larp-image-*.dll`。** [Larp](https://github.com/gamingwithhomie/larp) 的加载器把游戏本体映射成
+  `larp-image-<16 位十六进制>.dll`（`crates/larp-loader/src/prepare.rs`，v1.1.7 核对），GHST 原来只认
+  `darner-image-*` 和 `victory-image-*`，在 Larp 下会永远停在「第 1/4 步」。现在三种前缀都认，Darner / VIctory
+  的识别规则、哈希校验、大小写处理、非法文件名过滤都没变。
+- **宿主名认 `larp.exe`。** 日志第一行会写 `Larp: it maps the title as larp-image-*.dll`，不再显示「不是 Darner
+  或 VIctory」。宿主名只用于诊断，不是 Hook 成功的依据。
+- **第 4 步提示先说结论。** 底栏原先把「（还在加载？）」放在最后，被截断后看着像 DLL 加载失败；现在开头就是
+  「游戏还在加载：进入游戏后才会生效（第 4/4 步，游戏更新：已挂钩并扫描完成，但游戏还没通过钩子跑过一次更新）」。
+- **安装路径按 Larp v1.1.7 核对：** `Larp\mods`（推荐，启动脚本会自动建）、`Larp\bin\mods`、
+  `%LOCALAPPDATA%\larp\mods`，见 README「配合 Larp 使用」。
+- 未改动：菜单文案、中文提示、配置键、所有菜单功能、原有快捷键、载具与武器数据、`CALL_BEFORE`、游戏特征签名、
+  Hook 偏移、native 查找、内存保护与输入处理、GPL 与第三方声明。
+- **尚未实机验证。** 已对照 Larp v1.1.7（commit `84241f6`）源码核对；DLL 加载、镜像识别、Hook、扫描、
+  `Stage::Ready` 与 F4 开关菜单都需要在 Larp 里实际跑过才能算验证。
+
 ---
 
 ## v0.4.6

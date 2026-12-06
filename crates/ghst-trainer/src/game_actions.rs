@@ -562,7 +562,7 @@ impl Game {
             );
         }
         if FRAMES.load(Ordering::Relaxed) == 0 {
-            return Err("还没好（第 4/4 步，游戏更新）：已挂钩并扫描完成，但游戏还没通过钩子跑过一次更新（还在加载？）。".into());
+            return Err("游戏还在加载：进入游戏后才会生效（第 4/4 步，游戏更新：已挂钩并扫描完成，但游戏还没通过钩子跑过一次更新）。".into());
         }
         if needs_player && self.ped().is_none() {
             return Err("还没好（进入世界）：游戏已经走钩子了，但还没有玩家（加载画面、菜单或过场？）。".into());
@@ -1781,8 +1781,8 @@ unsafe fn hook_sites(base: usize, info: &ImageInfo) -> Option<(usize, usize)> {
     Some((found.get(Site::HookCall)?, found.get(Site::CheatsUpdate)?))
 }
 
-/// Looks at an image the loader mapped (`darner-image-*.dll` or `victory-image-*.dll`) for the game's cheat input
-/// function and, if it is there, redirects the game's call of it through [`frame_hook`] (which calls that function
+/// Looks at an image the loader mapped (`darner-image-*.dll`, `victory-image-*.dll` or `larp-image-*.dll`) for the
+/// game's cheat input function and, if it is there, redirects the game's call of it through [`frame_hook`] (which calls that function
 /// first, whatever else happens). Everything else (the full pattern scan, the natives, VIper's engine sites) is done
 /// on a thread of ours ([`scan`]).
 ///
@@ -1793,7 +1793,7 @@ unsafe fn hook_sites(base: usize, info: &ImageInfo) -> Option<(usize, usize)> {
 /// which image is the game is told by the cheat input function in it, not by that flag.
 ///
 /// # Safety
-/// `base` is a mapped image of the loader's (Darner or VIctory) that stays mapped.
+/// `base` is a mapped image of the loader's (Darner, VIctory or Larp) that stays mapped.
 #[cfg(windows)]
 pub unsafe fn offer_image(base: usize, name: &str, under_loader_lock: bool) {
     let _one = if under_loader_lock {
@@ -1901,8 +1901,9 @@ unsafe fn scan(base: usize, info: &ImageInfo) {
 }
 
 /// The thread that makes sure the game actions get going: at once and then every [`crate::init::LOOK_EVERY_MS`] it
-/// looks through the process's modules for Darner's or VIctory's images (the game may have been mapped before the
-/// trainer, or the notification missed it), runs a failed scan again, logs while it waits, and stops once ready or off.
+/// looks through the process's modules for Darner's, VIctory's or Larp's images (the game may have been mapped before
+/// the trainer, or the notification missed it), runs a failed scan again, logs while it waits, and stops once ready
+/// or off.
 #[cfg(windows)]
 pub fn watchdog() {
     let spawned = std::thread::Builder::new()
@@ -1920,7 +1921,7 @@ pub fn watchdog() {
                         init().saw_modules(modules.len());
                         for (base, name) in modules {
                             if crate::hook::is_title_image(&name) {
-                                // SAFETY: a module the loader has mapped; Darner and VIctory never unload their images.
+                                // SAFETY: a module the loader has mapped; Darner, VIctory and Larp never unload their images.
                                 unsafe { offer_image(base, &name, false) };
                             }
                         }
