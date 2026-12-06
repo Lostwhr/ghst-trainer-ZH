@@ -1,7 +1,8 @@
-//! GHST Trainer: VIper's trainer menu, on Mandy's F4 trainer, as a drop-in DLL for VIctory-NVIDIA and Darner (its
-//! renamed successor). Both load every DLL in their mods folder (`%LOCALAPPDATA%\darner\mods`, or
-//! `%LOCALAPPDATA%\victory\mods`) before the title runs (`apps/{darner,victory}/src/play.rs`, `load_mods`); this
-//! one, on load:
+//! GHST Trainer: VIper's trainer menu, on Mandy's F4 trainer, as a drop-in DLL for VIctory-NVIDIA, Darner (its
+//! renamed successor) and Larp. Each loads every DLL in its mods folder (`%LOCALAPPDATA%\victory\mods`,
+//! `%LOCALAPPDATA%\darner\mods`, or `%LOCALAPPDATA%\larp\mods` and the `mods` folders beside Larp's package and
+//! `larp.exe`, `apps/larp/src/mods.rs`) before the title runs (`apps/{victory,darner}/src/play.rs`, `load_mods`);
+//! this one, on load:
 //!
 //! 1. starts its log, `ghst-trainer-zh.log` beside the DLL ([`log`]);
 //! 2. reads `ghst-trainer-zh.ini` (hotkeys, F5's vehicle, F6's weapons) and keeps the menu's keys and pad buttons

@@ -67,6 +67,40 @@ GHST 既能认出 Darner 加载的游戏副本（`darner-image-*.dll`），也�
 已对照 Darner v2026.12.01.02 的源码核对过，但 GHST 在 Darner 下**尚未在实际游戏里跑过**。如果某一行显示
 `不可用（第 N/4 步，…）`，请把 `ghst-trainer-zh.log` 一起反馈：那个步骤说明了 GHST 走到哪一步。
 
+### 配合 Larp 使用
+
+[Larp](https://github.com/gamingwithhomie/larp) 自带原生 mod 加载器（`apps/larp/src/mods.rs`，v1.1.7 核对），
+它把游戏本体映射成 `larp-image-<16 位十六进制哈希>.dll`（`crates/larp-loader/src/prepare.rs`），GHST 现在认得这个名字。
+
+**放哪里**（v1.1.7 用到的三个目录，按顺序全部都会读，同名 DLL 只加载先找到的那一份）：
+
+| 目录 | 说明 |
+|---|---|
+| `Larp\mods` | **推荐**。`bin\larp.exe` 上一级目录下的 `mods`；`3-Play-*.bat` 启动时会自动创建 |
+| `Larp\bin\mods` | `larp.exe` 所在目录下的 `mods` |
+| `%LOCALAPPDATA%\larp\mods` | 用户目录；没有就自己建 |
+
+1. 把 `ghst-trainer-zh.dll` 放进 `Larp\mods`（推荐），不要再同时放进另外两个目录——三处同名只会加载一份，
+   但容易搞混自己到底在跑哪个文件。
+2. `ghst-trainer-zh.ini`（可选）和日志 `ghst-trainer-zh.log` 都放在 **DLL 旁边**，也就是同一个 `mods` 目录。
+3. 用 `3-Play-SeriesX-KBM.bat` / `3-Play-SeriesS-KBM.bat`（或对应的手柄版）启动。控制台窗口会打印
+   `Mod ghst-trainer-zh loaded (...)`；同样的行也写进 `Larp\logs\larp-<模式>-<时间>.log`。
+4. 进游戏后看 `Larp\mods\ghst-trainer-zh.log`：第一行会写宿主是 `Larp: it maps the title as larp-image-*.dll`，
+   `init:` 开头的行会写 `mapped by Larp`，选定游戏本体的那行会写 `Larp's copy`。
+
+**两个要留意的点：**
+
+- **F10 撞车。** Larp 自己用 **F10** 打开设置面板、**F9** 性能覆盖层、**F7** 第一人称，GHST 的 F10 是「生成同伴」、
+  Shift+F10 是「无敌」。想让 Larp 的设置面板稳定工作，就在 `ghst-trainer-zh.ini` 里把 `companion` 和 `invincible`
+  改成别的键（比如 F5/F6 那套之外的键）。GHST 的原有快捷键没有改动。
+- **`LARP_HOST_NAME`。** 设了这个变量时，Larp 在加载 mod 期间会把主模块改叫那个名字，于是日志第一行显示的宿主名
+  可能是那个名字而不是 `larp.exe`。这只是诊断信息，不影响适配：真正判断游戏本体的是镜像里有没有作弊输入函数。
+
+已在 **Larp v1.1.7（commit `84241f6`，Windows NVIDIA Stable）** 下实际进游戏验证通过：
+DLL 加载、`larp-image-*.dll` 识别、作弊输入 Hook、特征扫描（18/20 点位、47/48 引擎点位）、`Stage::Ready`
+（1.5 秒）、进入世界后 F4 打开与关闭中文菜单都正常。如果某一行显示 `不可用（第 N/4 步，…）`，请把
+`ghst-trainer-zh.log` 一起反馈。
+
 **卸载：** 从 mods 目录里删掉 `ghst-trainer-zh.dll`（以及 `ghst-trainer-zh.ini`、`ghst-trainer-zh.log`，如果存在）。
 其他什么都没改：不动游戏文件、不动系统设置、不动 VIctory 的文件。
 
@@ -156,7 +190,8 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
 如果有东西一直是灰的，先看这里。
 
 启动阶段的行以 `init:` 开头，包括：
-- 加载器映射的每个镜像（Darner 的 `darner-image-*.dll`、VIctory 的 `victory-image-*.dll`）以及是哪个加载器映射的；
+- 加载器映射的每个镜像（Darner 的 `darner-image-*.dll`、VIctory 的 `victory-image-*.dll`、Larp 的
+  `larp-image-*.dll`）以及是哪个加载器映射的；
 - 哪个镜像被选定为游戏本体，以及为什么（它里面有游戏的作弊输入函数）；
 - 挂钩的时机、每次扫描及其结果；
 - 游戏行还没就绪时，每 30 秒一行；
@@ -166,10 +201,10 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
 
 | 步骤 | 提示 |
 |---|---|
-| 1 | 已加载的模块里还没有 `darner-image-*.dll` 或 `victory-image-*.dll` |
+| 1 | 已加载的模块里还没有 `darner-image-*.dll`、`victory-image-*.dll` 或 `larp-image-*.dll` |
 | 2 | 加载器的镜像里都没有游戏的作弊输入函数 |
 | 3 | 正在扫描游戏代码，或「扫描失败：…」并说明缺什么 |
-| 4 | 游戏还没有经挂钩跑过一次更新（仍在加载） |
+| 4 | 「游戏还在加载：进入游戏后才会生效」——已挂钩并扫描完成，游戏还没经挂钩跑过一次更新 |
 | 已进入世界 | 一切正常，但游戏里还没有玩家（加载画面、菜单或过场动画） |
 
 ## 设置（环境变量，全部可选）
@@ -185,8 +220,9 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
 
 - **游戏代码：** 只有一个调用（游戏自己的作弊输入函数，每帧一次）经过修改器，修改器会先调用它，之后再发生什么都照旧。
   写进游戏代码的只有这一处。
-- **加载：** 修改器监听 DLL 加载（`LdrRegisterDllNotification`）来找 VIctory 的镜像。VIctory 把游戏可执行文件和游戏自己的
-  DLL 都映射成 `victory-image-<hash>.dll` 并置上 DLL 标志，所以只能靠「里面有没有作弊输入函数」来区分哪个是游戏本体。
+- **加载：** 修改器监听 DLL 加载（`LdrRegisterDllNotification`）来找加载器的镜像。VIctory 把游戏可执行文件和游戏自己的
+  DLL 都映射成 `victory-image-<hash>.dll` 并置上 DLL 标志，所以只能靠「里面有没有作弊输入函数」来区分哪个是游戏本体；
+  Darner 换成 `darner-image-<hash>.dll`，Larp 换成 `larp-image-<hash>.dll`，三种前缀现在都认得。
   在加载器锁内只找这一个调用并重定向（VIper 的版本里完全不扫描；其他版本扫一次特征）；其余所有扫描之后在自己的线程上跑，
   不会让别的 mod 或 DLL 排队等它。另有一个看门狗线程会翻查已经加载的模块（启动时一次，之后每 2 秒），以防游戏在修改器
   之前就被映射、或者通知被漏掉；失败的扫描每 5 秒重试一次（最多 12 次）。
@@ -287,6 +323,11 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
   菜单会说明。
 
 ## 状态
+
+**Larp 兼容（已验证）。** 移植上游 PR #10 里与 Larp 直接相关的两处改动：认得 `larp-image-*.dll`、
+宿主名认 `larp.exe`，以及把第 4 步的提示改成「游戏还在加载：进入游戏后才会生效」先说结论（原来把「还在加载？」
+放在最后，被底栏截断，在 Larp 的加载画面下看起来像是加载失败）。游戏 Hook、特征扫描、`CALL_BEFORE`、VIper
+点位、native 查找、内存保护与输入处理**都没有改**。已在 Larp v1.1.7 实机验证。
 
 v0.4.1 让 GHST 能在 Darner 下工作。Darner 把它的游戏副本命名为 `darner-image-*.dll`，所以 v0.4.0 在那里永远找不到游戏，
 游戏行一直停在「还未就绪」。现在那些行会写明缺的是哪一步。其他都没变，而且还没在 Darner 下实际进游戏验证过。

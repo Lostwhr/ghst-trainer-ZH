@@ -12,8 +12,8 @@
 //!    Off (switched off, or nothing can work): final
 //! ```
 
-/// The watchdog looks for Darner's or VIctory's images itself this long after the DLL attached (at once on its first
-/// pass, in case the game was mapped before the trainer was loaded), then this often while nothing is hooked.
+/// The watchdog looks for Darner's, VIctory's or Larp's images itself this long after the DLL attached (at once on its
+/// first pass, in case the game was mapped before the trainer was loaded), then this often while nothing is hooked.
 pub const LOOK_EVERY_MS: u64 = 2_000;
 /// A failed scan is tried again this often, this many times in all.
 pub const RETRY_SCAN_MS: u64 = 5_000;
@@ -154,7 +154,7 @@ impl Init {
         Some(match &self.stage {
             Stage::Ready => return None,
             Stage::Waiting if self.not_the_game.is_empty() => format!(
-                "还没好（第 1/4 步，游戏镜像）：已加载的 {} 个模块里没有 darner-image-*.dll 或 victory-image-*.dll（GHST 加载后 {secs} 秒；每 {} 秒再看一次）。是用 Darner 或 VIctory 启动的吗？详见 ghst-trainer-zh.log。",
+                "还没好（第 1/4 步，游戏镜像）：已加载的 {} 个模块里没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（GHST 加载后 {secs} 秒；每 {} 秒再看一次）。是用 Darner、VIctory 或 Larp 启动的吗？详见 ghst-trainer-zh.log。",
                 self.modules_seen,
                 LOOK_EVERY_MS / 1000
             ),
@@ -199,7 +199,7 @@ mod tests {
         i.saw_modules(87);
         let why = i.reason(65_000).unwrap();
         assert!(
-            why.starts_with("还没好（第 1/4 步，游戏镜像）：已加载的 87 个模块里没有 darner-image-*.dll 或 victory-image-*.dll（GHST 加载后 65 秒"),
+            why.starts_with("还没好（第 1/4 步，游戏镜像）：已加载的 87 个模块里没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（GHST 加载后 65 秒"),
             "{why}"
         );
     }
