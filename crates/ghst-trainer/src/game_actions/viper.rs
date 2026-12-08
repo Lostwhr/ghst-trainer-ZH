@@ -495,6 +495,39 @@ impl Game {
         }
     }
 
+    /// The `CVehicle` the player is in, by [`Self::my_vehicle_ptr`] first and, when that way finds nothing (the
+    /// ped-component global has not been seen in a running title), by VIper's `GET_PLAYER_VEHICLE` handle turned
+    /// back into the vehicle with `VehicleFromId`.
+    ///
+    /// # Safety
+    /// On the title's thread, from the deferred call.
+    pub(super) unsafe fn my_vehicle_ptr_any(&self) -> Result<usize, String> {
+        // SAFETY: forwarded from this function's contract.
+        let first = match unsafe { self.my_vehicle_ptr() } {
+            Ok(v) => return Ok(v),
+            Err(why) => why,
+        };
+        // SAFETY: forwarded; GET_PLAYER_VEHICLE checked against the seats.
+        let veh = match unsafe { self.my_vehicle() } {
+            Ok(v) => v,
+            Err(why) => return Err(format!("指针路：{first}；句柄路：{why}")),
+        };
+        // SAFETY: the title's function at a site checked by its bytes; it takes an entity id.
+        let of: unsafe extern "win64" fn(u32) -> usize =
+            unsafe { std::mem::transmute(self.eng(Engine::VehicleFromId)?) };
+        for id in [veh[1] as u32, veh[0] as u32] {
+            // SAFETY: as above, with the handle's two slots as the id candidates.
+            let p = unsafe { of(id) };
+            if p != 0 {
+                return Ok(p);
+            }
+        }
+        Err(format!(
+            "指针路：{first}；句柄 {:#x} {:#x} 换不回载具",
+            veh[0], veh[1]
+        ))
+    }
+
     /// Does a feature (`on` for a toggle), as VIper's runtime does it.
     ///
     /// # Safety
