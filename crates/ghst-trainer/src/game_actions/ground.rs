@@ -442,10 +442,10 @@ impl Game {
                     if l.vehicle && set.is_ok() {
                         let _ = self.place_on_ground(target);
                     }
-                    if let Some(h) = *landing_vehicle() {
-                        if let Err(why) = self.warp_handle(h, [l.x, l.y, z]) {
-                            log(&format!("update {frame}: teleport: the vehicle warp not done: {why}"));
-                        }
+                    if let Some(h) = *landing_vehicle()
+                        && let Err(why) = self.warp_handle(h, [l.x, l.y, z])
+                    {
+                        log(&format!("update {frame}: teleport: the vehicle warp not done: {why}"));
                     }
                     // SAFETY: forwarded; the ped reads where it now is in the world, a frame later.
                     let ped_at = self.world_position();
