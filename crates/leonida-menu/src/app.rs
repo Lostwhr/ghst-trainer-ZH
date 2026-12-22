@@ -477,7 +477,7 @@ fn run() {
         // F1 is VIctory's menu, which reads the same arrows: ours closes and lets the keys go.
         if yielder.step(app.menu.is_open(), focused && crate::poll::down(VK_F1)) {
             changed |= app.handle(Input::Toggle);
-            knobs::log("F1: GHST's menu closed for VIctory's F1 menu");
+            knobs::log("F1：已关闭 GHST 菜单，把按键让给 VIctory 的 F1 菜单");
         }
         let open = app.menu.is_open();
         SEARCHING.store(u16::from(app.menu.searching()), Ordering::Relaxed);

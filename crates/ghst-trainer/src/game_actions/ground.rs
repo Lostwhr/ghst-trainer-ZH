@@ -118,21 +118,21 @@ pub(super) fn waypoint_plan(seen: Option<VehicleSeen>) -> Result<Option<Ride>, S
     // own vehicle info already says you are in this one, so a place that does not read there must not refuse.
     if !s.via_pointer && s.distance.is_none_or(|d| d > VEHICLE_NEAR) {
         return Err(format!(
-            "the vehicle the game gave is not within {VEHICLE_NEAR:.0} m of you (or its place did not read: {:?})",
+            "游戏给出的载具不在你附近 {VEHICLE_NEAR:.0} 米内（或读不到它的位置：{:?}）",
             s.distance
         ));
     }
     // Refused only when the game names someone else as the driver; an unreadable driver is not a passenger.
     if s.driving == Some(false) {
         return Err(format!(
-            "you're not the driver (the driver is {:x?}, you are {:x?}); only the driver takes the vehicle along",
+            "你不是驾驶员（驾驶员是 {:x?}，你是 {:x?}）；只有驾驶员会带着车一起走",
             s.driver, s.me
         ));
     }
     match s.ride {
-        None => Err("your vehicle's model did not read".into()),
-        Some(Ride::Train) => Err("you're in a train, and trains stay on their tracks".into()),
-        Some(Ride::Aircraft) => Err("aircraft aren't taken to the waypoint; land and get out first".into()),
+        None => Err("读不到你载具的型号".into()),
+        Some(Ride::Train) => Err("你在列车里，列车只能沿轨道行驶".into()),
+        Some(Ride::Aircraft) => Err("飞机不会送到导航点；请先降落并下车".into()),
         Some(ride) => Ok(Some(ride)),
     }
 }
@@ -206,8 +206,8 @@ impl Game {
         let chosen = place::choose_waypoint(&reads);
         log(&format!(
             "teleport: waypoint reads: VIper's manager (global {}) {}; its first 0x40 bytes {dump}; the map's waypoint place (+{:#x}) {}; IS_WAYPOINT_ACTIVE {}; taken: {}",
-            global.map_or("not found".to_owned(), |g| format!("+{:#x}", g - self.base)),
-            manager.map_or("not read".to_owned(), |m| format!(
+            global.map_or("未找到".to_owned(), |g| format!("+{:#x}", g - self.base)),
+            manager.map_or("读不到".to_owned(), |m| format!(
                 "at {:#x}: blip {:#x}, set flag {}, x {:?}, y {:?}",
                 m.at, m.blip, m.set, m.x, m.y
             )),
@@ -217,9 +217,9 @@ impl Game {
                     format!("x {}, y {}, ground z {}", p[0], p[1], p[2])
                 })
             } else {
-                "not read (not VIper's build)".to_owned()
+                "读不到（不是 VIper 的版本）".to_owned()
             },
-            active.map_or("not called (native not found)".to_owned(), |a| a
+            active.map_or("未调用（找不到该 native）".to_owned(), |a| a
                 .to_string()),
             match &chosen {
                 Ok(([x, y], from)) => format!("({x:.1}, {y:.1}) from {from}"),
@@ -317,12 +317,12 @@ impl Game {
     pub(super) unsafe fn set_position(&self, ent: usize, at: [f32; 3], warp: bool) -> Result<(), String> {
         let slot = mem::read_u64(ent)
             .and_then(|vt| mem::read_u64(vt as usize + eng::VT_SET_POSITION))
-            .ok_or("its position setter does not read")? as usize;
+            .ok_or("读不到它的位置设置函数")? as usize;
         let known =
             [Engine::EntitySetPosition, Engine::VehicleSetPosition].map(|e| self.eng(e).ok());
         if !known.contains(&Some(slot)) {
             return Err(format!(
-                "its position setter (+{:#x}) is not one VIper knows",
+                "它的位置设置函数（+{:#x}）不是 VIper 认识的那个",
                 slot.wrapping_sub(self.base)
             ));
         }
@@ -378,7 +378,7 @@ impl Game {
         };
         log(&format!(
             "teleport: plan {}",
-            ride.map_or("on foot: the player goes".to_owned(), |r| format!("{r:?}: the vehicle goes with you"))
+            ride.map_or("步行：只移动人物".to_owned(), |r| format!("{r:?}: the vehicle goes with you"))
         ));
         if ride == Some(Ride::Boat) {
             // SAFETY: forwarded; the water right at the waypoint (only_here).
@@ -397,12 +397,12 @@ impl Game {
         }
         let (target, vehicle) = match (ride, pointer) {
             (Some(_), Some(v)) => (v, true),
-            _ => (self.ped().ok_or("there is no player")?, false),
+            _ => (self.ped().ok_or("游戏里还没有玩家")?, false),
         };
         // The vehicle is always moved by its handle too (the native that works for every class).
         let carried = handle.filter(|_| ride.is_some());
         *landing_vehicle() = carried;
-        let what = if ride.is_some() { "your vehicle" } else { "you" };
+        let what = if ride.is_some() { "你的载具" } else { "you" };
         if ride.is_some() {
             // SAFETY: as above; the vehicle the player drives, live this update.
             unsafe { self.move_vehicle(pointer, carried, [x, y, high], true) }
@@ -616,7 +616,7 @@ impl Game {
     pub(super) fn vehicles_of(&self, key: u64) -> Result<Vec<(usize, [f32; 3], bool)>, String> {
         let pool = mem::read_u64(self.eng(Engine::VehiclePool)?).unwrap_or(0) as usize;
         if !plausible(pool) {
-            return Err("the vehicle pool is not there".into());
+            return Err("找不到车辆池".into());
         }
         let storage = mem::read_u64(pool + eng::pool::STORAGE).unwrap_or(0) as usize;
         let stride = read_u32(pool + eng::pool::STRIDE).unwrap_or(0) as usize;
@@ -624,9 +624,9 @@ impl Game {
         let flags = mem::read_u64(pool + eng::pool::FLAGS).unwrap_or(0) as usize;
         let mask = read_u32(pool + eng::pool::LIVE_MASK).unwrap_or(0);
         if !plausible(storage) || stride == 0 || !plausible(flags) {
-            return Err("the vehicle pool does not read".into());
+            return Err("读不到车辆池".into());
         }
-        let flags = mem::read_vec(flags, 4 * cap).ok_or("the vehicle pool's slots do not read")?;
+        let flags = mem::read_vec(flags, 4 * cap).ok_or("读不到车辆池的槽位")?;
         Ok(flags
             .as_chunks::<4>()
             .0
@@ -658,7 +658,7 @@ impl Game {
             .engine
             .first_missing(&[Engine::VehiclePool, Engine::VehiclePlaceOnGround])
         {
-            return Err(format!("VIper's engine site {site} was not found"));
+            return Err(format!("没找到 VIper 的引擎点位 {site}"));
         }
         let before = self
             .vehicles_of(key)?
@@ -812,10 +812,10 @@ mod waypoint_tests {
         assert!(waypoint_plan(seen(Some(Ride::Land), Some(31.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Land), None, Some(true))).is_err());
         // Another ped is the driver: refused, and the driver and you are in the message.
-        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("not the driver"));
+        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("不是驾驶员"));
         assert!(waypoint_plan(seen(Some(Ride::Aircraft), Some(1.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Train), Some(1.0), Some(true))).is_err());
-        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("model"));
+        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("型号"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! The trainer's one log file, `ghst-trainer.log` beside the DLL: what was found in the title, what is
+//! The trainer's one log file, `ghst-trainer-zh.log` beside the DLL: what was found in the title, what is
 //! missing, what was done. Started anew on every run; nothing is written before [`init`].
 
 use std::collections::VecDeque;
@@ -17,7 +17,7 @@ static LOG: OnceLock<Log> = OnceLock::new();
 static WRITE: Mutex<()> = Mutex::new(());
 
 /// The log's name, beside the DLL.
-pub const FILE_NAME: &str = "ghst-trainer.log";
+pub const FILE_NAME: &str = "ghst-trainer-zh.log";
 /// v0.5.8: the breadcrumb file beside the log: the last [TRACE_KEEP] risky steps, rewritten before each one, so a
 /// freeze or crash leaves the step it stopped in as its last line. The next run copies it into the log.
 pub const TRACE_NAME: &str = "ghst-trainer-trace.txt";

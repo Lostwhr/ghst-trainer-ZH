@@ -4,7 +4,7 @@
 //! backend behind them: the menu's own size and settings, [`GameActions`] for what is done in the title.
 //!
 //! A row the game actions cannot do in this run stays on its page, dimmed, with the reason as its help (and in
-//! `ghst-trainer.log`).
+//! `ghst-trainer-zh.log`).
 //!
 //! Modified 2026-11-30 for GHST Trainer (from leonida-trainer): VIper's layout and rows; the vehicle and weapon
 //! lists from [`crate::catalog`]. Original: ProjectLeonida/mandy 17d47959, d3d12/crates/leonida-menu/src/tree.rs
@@ -44,29 +44,29 @@ const RIMS_PAGE: usize = 17;
 const PAGES: usize = RIMS_PAGE + 1;
 const TABS: usize = SETTINGS + 1;
 
-pub const SIDE_LABELS: [&str; 2] = ["Right", "Left"];
-pub const MOTION_LABELS: [&str; 3] = ["Full", "Reduced", "Off"];
+pub const SIDE_LABELS: [&str; 2] = ["右侧", "左侧"];
+pub const MOTION_LABELS: [&str; 3] = ["完整", "精简", "关闭"];
 pub const RELATIONSHIP_LABELS: [&str; 5] = [
-    "Story",
-    "1/4 - Running on Empty",
-    "2/4 - Not So Hot",
-    "3/4 - Crazy in Love",
-    "4/4 - Hot Together",
+    "剧情",
+    "1/4 油耗见底",
+    "2/4 热度渐起",
+    "3/4 热恋",
+    "4/4 如胶似漆",
 ];
 pub const CRIMINAL_LABELS: [&str; 5] = [
-    "Story",
-    "1/4 - Psycho",
-    "2/4 - Violent",
-    "3/4 - Hardened",
-    "4/4 - Professional",
+    "剧情",
+    "1/4 疯狂",
+    "2/4 暴戾",
+    "3/4 老练",
+    "4/4 专业",
 ];
-pub const GIVE_TO: [&str; 2] = ["On me", "On floor"];
+pub const GIVE_TO: [&str; 2] = ["给自己", "放地上"];
 /// Vehicles tab > Spawn mode (v0.5.3): index 0 in front of you, 1 inside (driver's seat, engine on).
-pub const SPAWN_MODES: [&str; 2] = ["In front", "Inside"];
+pub const SPAWN_MODES: [&str; 2] = ["在前方", "坐进车内"];
 /// World > Traffic level and Pedestrian level (v0.5.5): index 1, Medium, is the game's own density.
-pub const LEVEL_LABELS: [&str; 3] = ["Low", "Medium", "High"];
-pub const GRAVITY_LABELS: [&str; 4] = ["Normal", "Low", "Very low", "None"];
-pub const LIGHT_LABELS: [&str; 3] = ["Normal", "Always on", "Off"];
+pub const LEVEL_LABELS: [&str; 3] = ["低", "中", "高"];
+pub const GRAVITY_LABELS: [&str; 4] = ["正常", "低", "很低", "无"];
+pub const LIGHT_LABELS: [&str; 3] = ["正常", "常亮", "关闭"];
 /// Money amounts for Player > Money (ONLINE/RISKY).
 /// Player > Money: the preset buttons (acedeeno, v0.5.0): (row id, label, amount). Each adds its amount at once.
 pub const MONEY_PRESETS: [(&str, &str, i64); 8] = [
@@ -80,29 +80,29 @@ pub const MONEY_PRESETS: [(&str, &str, i64); 8] = [
     ("money.add.1000000", "+$1,000,000", 1_000_000),
 ];
 
-pub const NEON_ZONE_HELP: &str = "On puts the first neon kit on and shows the neon; off asks the game to hide the neon (SUPPRESS_NEONS_ON_VEHICLE). This game's neon is one kit that lights every zone at once, so front, sides and rear switch together. Untested, may not work.";
+pub const NEON_ZONE_HELP: &str = "开启会装上第一套霓虹套件并显示霓虹；关闭则让游戏隐藏霓虹（SUPPRESS_NEONS_ON_VEHICLE）。本作的霓虹是单套套件，一次点亮所有区域，所以前、侧、后一起开关。未实机验证，可能无效。";
 /// gta6master's attribute names (`src/app.cpp:528`), in its order.
-pub const ATTRIBUTE_LABELS: [&str; 4] = ["Health", "Stamina", "Melee", "Focus"];
+pub const ATTRIBUTE_LABELS: [&str; 4] = ["生命", "体力", "近战", "专注"];
 /// ViceMenu's cheat weapon sets (`menu/menu.cpp:110-112`): row id, label, the collection's name.
 pub const WEAPON_SETS: [(&str, &str, &str); 4] = [
     (
         "more.weapons_basic",
-        "Weapon set: Basic",
+        "武器套装：基础",
         "LOADOUT_CHEAT_BASIC_WEAPONS",
     ),
     (
         "more.weapons_gunslinger",
-        "Weapon set: Gunslinger",
+        "武器套装：枪手",
         "LOADOUT_CHEAT_GUNSLINGER_WEAPONS",
     ),
     (
         "more.weapons_heavy",
-        "Weapon set: Heavy",
+        "武器套装：重装",
         "LOADOUT_CHEAT_HEAVY_WEAPONS",
     ),
     (
         "more.weapons_stealth",
-        "Weapon set: Stealth",
+        "武器套装：潜行",
         "LOADOUT_CHEAT_STEALTH_WEAPONS",
     ),
 ];
@@ -110,26 +110,26 @@ pub const WEAPON_SETS: [(&str, &str, &str); 4] = [
 /// The weather types VIper's World > Weather page offers: the names this game's code and weather data use, with the
 /// joaat hash of each (VIper's `viper-layout` `WEATHER_NAMES`).
 pub const WEATHERS: [(&str, u32); 19] = [
-    ("Sunny", 0x614A_1F91),
-    ("Clear", 0x36A8_3D84),
-    ("Misty", 0x5974_E8E5),
-    ("Fog", 0xD61B_DE01),
-    ("Clouds", 0x30FD_AF5C),
-    ("Overcast", 0xBB89_8D2D),
-    ("Dark overcast", 0x19D4_F1D9),
-    ("Drizzle", 0x995C_7F44),
-    ("Shower", 0xE726_79D5),
-    ("Rain", 0x54A6_9840),
-    ("Thunder", 0xB677_829F),
-    ("Thunderstorm", 0x7C1C_4A13),
-    ("Hurricane", 0x320D_0951),
-    ("Hail", 0x75A9_E268),
-    ("Sandstorm", 0xB17F_6111),
+    ("晴天", 0x614A_1F91),
+    ("晴朗", 0x36A8_3D84),
+    ("薄雾", 0x5974_E8E5),
+    ("大雾", 0xD61B_DE01),
+    ("多云", 0x30FD_AF5C),
+    ("阴天", 0xBB89_8D2D),
+    ("阴沉", 0x19D4_F1D9),
+    ("毛毛雨", 0x995C_7F44),
+    ("阵雨", 0xE726_79D5),
+    ("下雨", 0x54A6_9840),
+    ("雷声", 0xB677_829F),
+    ("雷暴", 0x7C1C_4A13),
+    ("飓风", 0x320D_0951),
+    ("冰雹", 0x75A9_E268),
+    ("沙尘暴", 0xB17F_6111),
     // v0.4.0: the earlier games' names, offered only if this game's weather table has them (the row says so if not).
-    ("Extra sunny", 0x97AA_0A79),
-    ("Foggy", 0xAE73_7644),
-    ("Smog", 0x10DC_F4B5),
-    ("Windy", 0x7877_710D),
+    ("特晴", 0x97AA_0A79),
+    ("雾天", 0xAE73_7644),
+    ("烟雾", 0x10DC_F4B5),
+    ("大风", 0x7877_710D),
 ];
 const WEATHER_LABELS: [&str; 19] = {
     let mut out = [""; 19];
@@ -148,15 +148,15 @@ pub const WEAPON_PREFIX: &str = "weapon.";
 
 /// VIper's times of day on the World page: label, hour.
 pub const TIMES: [(&str, &str, i32); 4] = [
-    ("world.morning", "Morning", 8),
-    ("world.noon", "Noon", 12),
-    ("world.evening", "Evening", 19),
-    ("world.night", "Night", 0),
+    ("world.morning", "早晨", 8),
+    ("world.noon", "正午", 12),
+    ("world.evening", "傍晚", 19),
+    ("world.night", "深夜", 0),
 ];
 
 static EXTRA_MODELS: OnceLock<Vec<String>> = OnceLock::new();
 
-/// Models from `ghst-trainer-vehicles.txt`, listed first on the Spawn vehicle page (once, before the menu is made;
+/// Models from `ghst-trainer-zh-vehicles.txt`, listed first on the Spawn vehicle page (once, before the menu is made;
 /// later calls change nothing). Names are trimmed and lower-cased.
 pub fn set_vehicle_models(names: &[String]) {
     let _ = EXTRA_MODELS.set(names.to_vec());
@@ -185,16 +185,16 @@ fn vehicle_items<'a>(extra: impl Iterator<Item = &'a str>) -> Vec<Item> {
         let label = label.unwrap_or(&id[MODEL_PREFIX.len()..]);
         let help = leak(match class_of(&model) {
             Class::Boat => format!(
-                "Spawns a {label} ({model}) on open water near you (within 40 m), by the title's own vehicle spawn; not on dry land. Left and Right turn the page."
+                "在你附近的开放水域（40 米内）生成 {label}（{model}），用游戏自带的载具生成；不会出现在岸上。左右键翻页。"
             ),
             Class::Aircraft { floats: true } => format!(
-                "Spawns a {label} ({model}) ahead of you, by the title's own vehicle spawn; it floats, so on water too. Left and Right turn the page."
+                "在你前方生成 {label}（{model}），用游戏自带的载具生成；它会漂浮，水面上也可以。左右键翻页。"
             ),
             Class::Aircraft { floats: false } => format!(
-                "Spawns a {label} ({model}) ahead of you, by the title's own vehicle spawn; on land only. Left and Right turn the page."
+                "在你前方生成 {label}（{model}），用游戏自带的载具生成；只能停在陆地上。左右键翻页。"
             ),
             Class::Land => format!(
-                "Spawns a {label} ({model}) ahead of you, by the title's own vehicle spawn. Left and Right turn the page."
+                "在你前方生成 {label}（{model}），用游戏自带的载具生成。左右键翻页。"
             ),
         });
         let mut item = Item::new(id, label, help, Kind::Action);
@@ -256,7 +256,7 @@ const RELABELED_IN_V0_5_2: [&str; 13] = [
 ];
 
 /// The spawn rows split by tab: the Vehicles tab's and the Motorbikes tab's, each under its group headers
-/// ([`Group`], the game's own classes; models with no known class first, under "Your list"), then boats and aircraft.
+/// ([`Group`], the game's own classes; models with no known class first, under "你的列表"), then boats and aircraft.
 struct Split {
     vehicles: Vec<Item>,
     motorbikes: Vec<Item>,
@@ -275,7 +275,7 @@ fn by_class(items: Vec<Item>) -> Split {
             (Class::Land, Some(g)) => groups
                 .iter_mut()
                 .find(|(h, _)| *h == g)
-                .expect("every group is listed")
+                .expect("已列出全部分组")
                 .1
                 .push(item),
             (Class::Land, None) => yours.push(item),
@@ -283,7 +283,7 @@ fn by_class(items: Vec<Item>) -> Split {
     }
     let (mut vehicles, mut motorbikes) = (Vec::new(), Vec::new());
     if !yours.is_empty() {
-        vehicles.push(Item::header("hdr.cars.yours", "Your list").hide_when_searching());
+        vehicles.push(Item::header("hdr.cars.yours", "你的列表").hide_when_searching());
         vehicles.extend(yours);
     }
     for (g, rows) in groups {
@@ -311,22 +311,22 @@ fn character_items() -> Vec<Item> {
     let mut items = vec![
         action(
             "swap.lead",
-            "Switch Jason / Lucia",
-            "Play the other lead: the partner the game keeps (Jason while you are Lucia, Lucia while you are Jason). On foot only; not while a switch is going on or the screen is faded. worldsmith by worldsmithh's way (CHANGE_PLAYER_TO_PED).",
+            "切换 Jason / Lucia",
+            "切换成另一位主角：游戏保留的搭档（你操控 Lucia 时切成 Jason，操控 Jason 时切成 Lucia）。仅限步行；切换过程中或画面淡入淡出时不可用。采用 worldsmith by worldsmithh 的方法（CHANGE_PLAYER_TO_PED）。",
         )
         .new_ok()
         .new_test(),
         action(
             "swap.nearest",
-            "Play as nearest person",
-            "Take over the closest living person within 10 m (not a story character). On foot only. Yourself to return.",
+            "扮演最近的人",
+            "接管 10 米内最近的活人（不含剧情角色）。仅限步行。选「你自己」可切回。",
         )
         .new_ok()
         .new_test(),
         action(
             "ped.yourself",
-            "Yourself",
-            "Back into the character you were before the first swap. A ped GHST made for you to play as is removed.",
+            "本人",
+            "切回第一次替换之前的角色。GHST 为你生成的可操控人物会被移除。",
         )
         .new_ok()
         .new_test(),
@@ -336,7 +336,7 @@ fn character_items() -> Vec<Item> {
     for (name, hash) in PINNED {
         let id = leak(format!("ped.{hash:016x}"));
         let help = leak(format!(
-            "Play as {name}: a {name} is put beside you and you take it over. On foot only. Yourself to return."
+            "扮演 {name}：在你旁边生成一个 {name} 并接管它。仅限步行。选「你自己」可切回。"
         ));
         items.push(Item::new(id, name, help, Kind::Action).new_ok().new_test());
     }
@@ -368,31 +368,31 @@ pub fn ped_hash(id: &str) -> Option<u64> {
 fn weapon_items() -> Vec<Item> {
     let mut items = vec![
         // v0.5.5: moved from Player (acedeeno picked them as weapon rows). Same ids, so the game side is unchanged.
-        toggle("more.explosive", "Explosive bullets", "What you shoot at blows up.")
+        toggle("more.explosive", "爆炸子弹", "打中的东西会炸。")
             .pinned()
             .new_ok()
             .new_test(),
-        toggle("more.one_shot", "One-shot kills", "People you shoot at go down at once.")
+        toggle("more.one_shot", "一击必杀", "打中的人当场倒下。")
             .pinned()
             .new_ok()
             .new_test(),
         action(
             "weapons.full_mod",
-            "Fully mod my gun",
-            "Fills every attachment slot of the gun in your hand with a random valid part and picks a random finish, so each press gives a different build. No surveyed menu for this build shows a weapon part fitted in game (VINCO's Weapon Workshop calls it Lab), so nothing is changed yet: the press is logged and says so. Untested, may not work.",
+            "把手中枪械改装拉满",
+            "给手中枪械的每个配件槽随机装一个有效配件，并随机选一种涂装，每次按下配置都不同。对照的修改器里没有哪个能在游戏内实际装上武器配件（VINCO 的武器工坊称其为 Lab），所以目前不会真的改动：按下的动作会写进日志并提示。未实机验证，可能无效。",
         )
         .new_test(),
         Item::new(
             "weapons.pickup",
-            "Give to",
-            "On me: the weapon goes into your inventory. On floor: it is dropped as a pickup you can walk over (at your feet). Not kept in ghst-trainer.ini: it starts at its default every game start. Left, Right or Enter flips it.",
+            "给到",
+            "「给自己」：武器进入你的物品栏。「放地上」：作为可拾取物掉在你脚边。不保存在 ghst-trainer-zh.ini 中：每次启动游戏恢复默认。按左、右或回车切换。",
             Kind::Choice(&GIVE_TO),
         )
         .pinned(),
         action(
             "weapons.loadout",
-            "Give loadout",
-            "The weapons set in ghst-trainer.ini (or a pistol, rifles, a shotgun and an SMG), with ammo, or as pickups if Give to is On floor.",
+            "发放整套装备",
+            "ghst-trainer-zh.ini 里设定的武器（或手枪、步枪、霰弹枪和冲锋枪），带弹药；给到设为放地上时就作为掉落物。",
         )
         .pinned(),
     ];
@@ -401,7 +401,7 @@ fn weapon_items() -> Vec<Item> {
             action(
                 id,
                 label,
-                "The game's own cheat weapon set, given to you (ViceMenu's way).",
+                "游戏自带的作弊武器套装，直接发给你（ViceMenu 的做法）。",
             )
             .pinned()
             .new_test(),
@@ -421,7 +421,7 @@ fn weapon_items() -> Vec<Item> {
         }
         let id = leak(format!("{WEAPON_PREFIX}{:08x}", w.hash));
         let help = leak(format!(
-            "{}: carry it, with 250 rounds. Left and Right turn the page.",
+            "{}：装备到身上，附带 250 发弹药。左右键翻页。",
             w.group
         ));
         items.push(Item::new(id, w.name, help, Kind::Action));
@@ -433,51 +433,51 @@ fn current_vehicle_items() -> Vec<Item> {
     vec![
         Item::new(
             "vehicles.spawn_mode",
-            "Spawn mode",
-            "In front: a spawned vehicle appears in front of you. Inside: you are put in the driver's seat with the engine running, ready to drive off (boats on the water near you, aircraft on the ground; trailers and train cars are always left in front). Applies to every spawn list (Vehicles, Motorbikes, Boats, Aircraft). Not kept in ghst-trainer.ini: it starts at its default every game start. Left, Right or Enter flips it.",
+            "生成方式",
+            "「在前方」：生成的载具出现在你面前。「坐进车内」：你直接坐进驾驶座且引擎已启动，可直接开走（船生成在附近水面，飞机生成在地面；拖车和车厢始终放在前方）。适用于所有生成列表（载具、摩托车、船只、飞机）。不保存在 ghst-trainer-zh.ini 中：每次启动游戏恢复默认。按左、右或回车切换。",
             Kind::Choice(&SPAWN_MODES),
         )
         .hide_when_searching()
         .new_ok()
         .new_test(),
-        Item::header("hdr.vehicle.current", "Current vehicle").hide_when_searching(),
+        Item::header("hdr.vehicle.current", "当前载具").hide_when_searching(),
         action(
             "vehicle.flip",
-            "Flip upright",
-            "Puts it back on its wheels.",
+            "翻正",
+            "把车重新放回轮子上。",
         )
         .hide_when_searching()
         .new_test(),
-        action("vehicle.boost", "Boost", "Shoots it forward.")
+        action("vehicle.boost", "推进", "把车往前弹出去。")
             .hide_when_searching()
             .new_test(),
         toggle(
             "vehicle.god",
-            "Invincible vehicle",
-            "The vehicle you're in takes no damage.",
+            "载具无敌",
+            "你所在的车不受伤害。",
         )
         .hide_when_searching(),
         toggle(
             "vehicle.engine",
-            "Engine",
-            "Starts or stops the engine; a stopped engine stays off.",
+            "引擎",
+            "启动或关闭引擎；关掉后一直保持关闭。",
         )
         .hide_when_searching(),
         toggle(
             "vehicle.power",
-            "More power",
-            "Half again the top speed and pull.",
+            "更强动力",
+            "极速和牵引力提高一半。",
         )
         .hide_when_searching(),
         page(
             "go.vehicle_more",
-            "More vehicle options",
-            "NOS, JUGGERNAUT, doors, lights, tyres, customize and more.",
+            "更多载具选项",
+            "氮气、碾压、车门、车灯、轮胎、改装等等。",
             VEHICLE_MORE,
         )
         .hide_when_searching()
         .new_test(),
-        Item::header("hdr.vehicle.spawn", "Spawn"),
+        Item::header("hdr.vehicle.spawn", "生成"),
     ]
 }
 
@@ -510,69 +510,69 @@ pub fn pages() -> Vec<Page> {
     };
     mark_tab(
         &mut pages[PLAYER],
-        "Player",
+        "玩家",
         vec![
-            toggle("player.god", "God mode", "You take no damage from anything.").new_ok().new_test(),
-            toggle("player.never_wanted", "Never wanted", "The police never come after you.").new_test(),
+            toggle("player.god", "无敌", "你不会受到任何伤害。").new_ok().new_test(),
+            toggle("player.never_wanted", "永不通缉", "警察永远不会追捕你。").new_test(),
             action(
                 "player.heat_clear",
-                "Clear wanted level and heat",
-                "Loses the police and clears the heat: your police incident, the law's records on you and your vehicle, and police reports (worldsmith by worldsmithh's way).",
+                "清除通缉等级与热度",
+                "甩掉警察并清除热度：你的涉警事件、执法部门对你和载具的记录，以及警方报告（worldsmith by worldsmithh 的方法）。",
             )
             .new_ok()
             .new_test(),
-            action("player.heal", "Heal", "Full health and vitals (the game's natives; the health cheat if they did not fill it).").new_test(),
-            toggle("player.ammo", "Infinite ammo", "No reloading, and ammo never runs out.").new_test(),
-            page("go.money", "Money (ONLINE/RISKY)", "Preset amounts, added at once; past $20,000 the wallet limit is lifted first. On unless money = no under [risky] in ghst-trainer.ini.", MONEY).new_test(),
-            toggle("player.stamina", "Infinite stamina", "Sprint and swim without tiring."),
-            toggle("player.fast_run", "Fast run", "Sprint half again as fast.").new_test(),
-            toggle("player.proof_bullet", "Bulletproof", "Guns don't hurt you."),
-            toggle("player.proof_fire", "Fireproof", "Fire doesn't hurt you."),
-            toggle("player.proof_explosion", "Explosion-proof", "Explosions don't hurt you."),
-            toggle("player.proof_fall", "No fall damage", "Falls don't hurt you."),
-            toggle("player.no_ragdoll", "No ragdoll", "You stay on your feet when hit.").new_test(),
-            page("go.character", "Character", "Play as any ped in the game. Type to filter the list.", CHARACTER),
+            action("player.heal", "治疗", "生命和各项状态回满（用游戏的 native；没补满时用作弊码）。").new_test(),
+            toggle("player.ammo", "无限弹药", "不用换弹，子弹也永远打不完。").new_test(),
+            page("go.money", "金钱（线上/风险）", "按预设金额一次性加入；超过 $20,000 时先解除钱包上限。默认开启，除非 ghst-trainer-zh.ini 的 [risky] 下设了 money = no。", MONEY).new_test(),
+            toggle("player.stamina", "无限体力", "奔跑和游泳不会累。"),
+            toggle("player.fast_run", "快速奔跑", "冲刺速度提高一半。").new_test(),
+            toggle("player.proof_bullet", "防弹", "枪打不动你。"),
+            toggle("player.proof_fire", "防火", "火烧不到你。"),
+            toggle("player.proof_explosion", "防爆", "爆炸伤不到你。"),
+            toggle("player.proof_fall", "无摔伤", "摔下来不掉血。"),
+            toggle("player.no_ragdoll", "不倒地", "被打中也站得住。").new_test(),
+            page("go.character", "角色", "扮演游戏里任意行人。打字可筛选列表。", CHARACTER),
             Item::new(
                 "player.relationship",
-                "Relationship status",
-                "Pin Jason & Lucia's relationship (1-4), or leave it to the story.",
+                "关系状态",
+                "固定杰森与露西亚的关系（1-4），或交回剧情。",
                 Kind::Choice(&RELATIONSHIP_LABELS),
             ),
             Item::new(
                 "player.criminal",
-                "Criminal status",
-                "Pin Jason & Lucia's criminal profile (1-4), or leave it to the story.",
+                "犯罪状态",
+                "固定杰森与露西亚的犯罪档案（1-4），或交给剧情。",
                 Kind::Choice(&CRIMINAL_LABELS),
             ),
             Item::new(
                 "player.wanted",
-                "Wanted level",
-                "Set the wanted level (0-6 stars); applies at once.",
+                "通缉等级",
+                "设置通缉等级（0-6 星）；立即生效。",
                 Kind::Number { min: 0.0, max: 6.0, step: 1.0, decimals: 0, suffix: "" },
             )
             .new_test(),
-            Item::header("hdr.player.more", "More (v0.4.0)"),
-            toggle("more.invisible", "Invisible", "Nobody sees you.").new_ok(),
-            toggle("more.police_ignore", "Police ignore you", "The police look the other way.").new_test(),
-            toggle("more.everyone_ignore", "Everyone ignores you", "Nobody reacts to you.").new_ok(),
-            toggle("more.super_jump", "Super jump", "Jumps throw you high and far.").new_ok(),
-            toggle("more.noclip", "Noclip", "Fly through anything: W/S along the view, Space/Ctrl up and down, Shift faster.").new_ok(),
-            toggle("more.freeze", "Freeze in place", "You cannot be moved.").new_ok(),
-            toggle("more.breath", "Long breath", "Stay under water far longer.").new_ok(),
-            action("more.armour", "Refill vitals and armour", "Every vital (health, stamina, armour) to its maximum.").new_ok(),
-            toggle("player.regen", "Health regen", "While on, your health refills by itself: 5% of your maximum every half second while you're hurt. The game's own health natives.").new_test(),
-            page("go.attributes", "Attributes", "Lucia's and Jason's attribute ranks (gta6master's way).", ATTRIBUTES).new_test(),
+            Item::header("hdr.player.more", "更多（v0.4.0）"),
+            toggle("more.invisible", "隐身", "没人看得见你。").new_ok(),
+            toggle("more.police_ignore", "警察无视你", "警察装作没看见你。").new_test(),
+            toggle("more.everyone_ignore", "所有人无视你", "没人对你作出反应。").new_ok(),
+            toggle("more.super_jump", "超级跳", "跳得又高又远。").new_ok(),
+            toggle("more.noclip", "穿墙飞行", "穿过一切：W/S 沿视线前后，空格/Ctrl 上下，Shift 加速。").new_ok(),
+            toggle("more.freeze", "原地冻结", "谁也别想推动你。").new_ok(),
+            toggle("more.breath", "长呼吸", "水下能憋很久。").new_ok(),
+            action("more.armour", "补满状态与护甲", "生命、体力、护甲全部拉满。").new_ok(),
+            toggle("player.regen", "生命自动回复", "开启后受伤时生命会自行回满：每半秒回复最大生命值的 5%。使用游戏自身的生命原生函数。").new_test(),
+            page("go.attributes", "属性", "露西亚和杰森的属性等级（gta6master 的做法）。", ATTRIBUTES).new_test(),
         ],
         false,
     );
     pages[CHARACTER] = Page {
-        title: "Character",
+        title: "角色",
         items: character_items(),
         searchable: true,
         tab: true,
     };
     pages[WEAPONS_PAGE] = Page {
-        title: "Weapons",
+        title: "武器",
         items: weapon_items(),
         searchable: true,
         tab: true,
@@ -585,92 +585,92 @@ pub fn pages() -> Vec<Page> {
     let mut vehicles = current_vehicle_items();
     vehicles.extend(split.vehicles);
     pages[VEHICLES_PAGE] = Page {
-        title: "Vehicles",
+        title: "载具",
         items: vehicles,
         searchable: true,
         tab: true,
     };
     pages[MOTORBIKES_PAGE] = Page {
-        title: "Motorbikes",
+        title: "摩托车",
         items: split.motorbikes,
         searchable: true,
         tab: true,
     };
     pages[BOATS_PAGE] = Page {
-        title: "Boats",
+        title: "船只",
         items: split.boats,
         searchable: true,
         tab: true,
     };
     pages[AIRCRAFT_PAGE] = Page {
-        title: "Aircraft",
+        title: "飞机",
         items: split.aircraft,
         searchable: true,
         tab: true,
     };
     pages[TELEPORT] = Page {
-        title: "Teleport",
+        title: "传送",
         items: vec![
             action(
                 "world.waypoint",
-                "Teleport to waypoint",
-                "Takes you to the waypoint on your map. v0.5.4: while you drive a car, bike or truck it comes with you (also on Larp), and a boat is put on open water at the waypoint (it refuses if there is none). Not while you're a passenger, in an aircraft or a train. Adapted from kk-nice's pull request #18.",
+                "传送到导航点",
+                "把你送到地图导航点。v0.5.4：驾驶汽车、摩托或卡车时连人带车一起传送（Larp 下同样可用），并会在导航点附近的开阔水面放一条船（没有水面则拒绝）。坐在副驾、飞机或列车里时不可用。改编自 kk-nice 的 PR #18。",
             )
             .new_test(),
             action(
                 "teleport.vehicle_waypoint",
-                "Teleport vehicle to waypoint",
-                "While you are driving a land vehicle (car, bike, motorcycle, truck; not a boat, aircraft or train): moves the vehicle with you inside to the nearest road node to your map waypoint, facing the road, on the ground, at speed 0. Says so if there is no waypoint, you are not driving a land vehicle, or no road is found (then it does not move you). Logged with tpveh: lines.",
+                "把载具传送到导航点",
+                "驾驶地面载具时（汽车、摩托、三轮、卡车；不含船、飞机、列车）：把载具连同你一起移到离地图导航点最近的道路节点，车头顺路、贴地、速度归零。若没有导航点、没在开地面载具或找不到道路，会提示原因且不移动。日志以 tpveh: 开头。",
             )
             .new_ok()
             .new_test(),
-            action("teleport.save", "Save position", "Remember where you are."),
+            action("teleport.save", "保存位置", "记住你现在在哪。"),
             action(
                 "teleport.load",
-                "Saved position",
-                "Back to the remembered place.",
+                "已保存的位置",
+                "回到记住的那个地方。",
             ),
             action(
                 "teleport.undo",
-                "Undo teleport",
-                "Back to where you were before your last teleport (any Teleport row). Press again to go back to where you undid it from. Moves you, not your vehicle.",
+                "撤销传送",
+                "回到上一次传送之前的位置（任意「传送」行）。再按一次可返回撤销前的位置。只移动人物，不带载具。",
             )
             .new_test(),
-            action("teleport.forward", "Forward 10 m", "A short hop forward."),
+            action("teleport.forward", "前进 10 米", "往前挪一小段。"),
             action(
                 "more.tp_fwd50",
-                "Forward 50 m",
-                "A long hop forward (the vehicle with you).",
+                "前进 50 米",
+                "往前挪一大段（载具跟你一起）。",
             )
             .new_ok(),
-            action("more.tp_up", "Up 10 m", "Straight up.").new_ok(),
-            action("more.tp_down", "Down 10 m", "Straight down.").new_ok(),
+            action("more.tp_up", "上升 10 米", "笔直向上。").new_ok(),
+            action("more.tp_down", "下降 10 米", "笔直向下。").new_ok(),
             action(
                 "more.tp_other",
-                "Go to the other protagonist",
-                "Next to Jason or Lucia, whoever you are not.",
+                "去另一个主角那里",
+                "到杰森或露西亚身边——你现在不是的那个。",
             )
             .new_ok(),
             action(
                 "more.bring_other",
-                "Bring the other protagonist",
-                "The other one to beside you.",
+                "把另一主角带过来",
+                "把另一个人带到你身边。",
             )
             .new_ok(),
             action(
                 "more.tp_save2",
-                "Save position 2",
-                "Remember this place in slot 2.",
+                "保存位置 2",
+                "把这个地方记在第 2 个槽位。",
             )
             .new_ok(),
-            action("more.tp_load2", "Position 2", "Back to slot 2.").new_ok(),
+            action("more.tp_load2", "位置 2", "回到第 2 个槽位。").new_ok(),
             action(
                 "more.tp_save3",
-                "Save position 3",
-                "Remember this place in slot 3.",
+                "保存位置 3",
+                "把这个地方记在第 3 个槽位。",
             )
             .new_ok(),
-            action("more.tp_load3", "Position 3", "Back to slot 3.").new_ok(),
+            action("more.tp_load3", "位置 3", "回到第 3 个槽位。").new_ok(),
         ],
         searchable: false,
         tab: true,
@@ -679,35 +679,35 @@ pub fn pages() -> Vec<Page> {
     // v0.5.5: Clear area first (acedeeno's most-used row on this page).
     world.push(action(
         "world.clear_area",
-        "Clear area",
-        "Removes the traffic and people around you.",
+        "清理周围",
+        "清掉你周围的车辆和人群。",
     ));
     // v0.5.5 (acedeeno): traffic and pedestrians, each on/off with its own level, right after Clear area. Not kept in
     // the ini: every start both are on at Medium, the game's own density, and nothing is overridden until a row changes.
     world.extend([
         toggle(
             "more.traffic_on",
-            "Traffic",
-            "On: traffic cars as usual, at the Traffic level. Off: no traffic cars at all. On at every start (not kept in the ini).",
+            "车流",
+            "开启：按「车流密度」正常生成车流。关闭：完全不生成车流车辆。每次启动游戏默认开启（不保存到 ini）。",
         )
         .new_test(),
         Item::new(
             "more.traffic_level",
-            "Traffic level",
-            "Low (0.3x), Medium (1x, the game's own) or High (2x) traffic, while Traffic is on. Medium at every start (not kept in the ini).",
+            "车流密度",
+            "「车流」开启时，低（0.3 倍）、中（1 倍，游戏默认）或高（2 倍）车流。每次启动游戏默认为「中」（不保存到 ini）。",
             Kind::Choice(&LEVEL_LABELS),
         )
         .new_test(),
         toggle(
             "more.peds_on",
-            "Pedestrians",
-            "On: people walking about as usual, at the Pedestrian level. Off: no random people walking at all. On at every start (not kept in the ini).",
+            "行人",
+            "开启：按「行人密度」正常生成行人。关闭：完全不生成随机行人。每次启动游戏默认开启（不保存到 ini）。",
         )
         .new_test(),
         Item::new(
             "more.peds_level",
-            "Pedestrian level",
-            "Low (0.3x), Medium (1x, the game's own) or High (2x) people, while Pedestrians is on. Medium at every start (not kept in the ini).",
+            "行人密度",
+            "「行人」开启时，低（0.3 倍）、中（1 倍，游戏默认）或高（2 倍）行人。每次启动游戏默认为「中」（不保存到 ini）。",
             Kind::Choice(&LEVEL_LABELS),
         )
         .new_test(),
@@ -716,77 +716,77 @@ pub fn pages() -> Vec<Page> {
         world.push(action(
             id,
             label,
-            leak(format!("The time of day to {hour}:00.")),
+            leak(format!("把时间设为 {hour}:00。")),
         ));
     }
     world.extend([
-        toggle("time.paused", "Freeze time", "The clock stands still."),
-        page("go.weather", "Weather", "Pick the weather.", WEATHER),
-        toggle("world.slow", "Slow motion", "Everything at 0.3 speed.").new_test(),
-        action("world.skip_mission", "Skip mission", "Passes and skips the current story mission. Needs Allow mission script patches.").new_test(),
-        toggle("world.skip_checkpoint", "Skip checkpoint on fail", "Always show Skip Checkpoint on the mission fail screen. Needs Allow mission script patches; waits for a mission.")
+        toggle("time.paused", "冻结时间", "时钟停住不走。"),
+        page("go.weather", "天气", "挑一种天气。", WEATHER),
+        toggle("world.slow", "慢动作", "一切都以 0.3 倍速运行。").new_test(),
+        action("world.skip_mission", "跳过任务", "通过并跳过当前剧情任务。需要“允许修改任务脚本”。").new_test(),
+        toggle("world.skip_checkpoint", "失败时跳过检查点", "任务失败画面总是显示“跳过检查点”。需要“允许修改任务脚本”；要等一个任务。")
             .new_test(),
-        action("world.skip_cutscene", "Skip cutscene", "Skips the current cutscene (forced when mission script patches are allowed).").new_test(),
+        action("world.skip_cutscene", "跳过过场", "跳过当前过场动画（允许修改任务脚本时会强制生效）。").new_test(),
         toggle(
             "world.mission_patches",
-            "Allow mission script patches",
-            "Needed by Skip mission and Skip checkpoint on fail (and lets Skip cutscene force one). The same switch as in Settings; off by default.",
+            "允许修改任务脚本",
+            "“跳过任务”和“失败时跳过检查点”需要它（也让“跳过过场”能强制生效）。和设置页是同一个开关；默认关闭。",
         )
         .new_test(),
-        page("go.time", "Time of day", "Any hour, an hour on or back, the PC's clock.", TIME),
-        action("world.inspect", "Inspect", "Writes what the trainer sees of you and the world to ghst-trainer.log."),
-        action("world.companion", "Spawn companion", "A person ahead of you, facing you."),
-        action("world.prop", "Spawn prop", "A prop on the ground ahead of you."),
-        action("world.look", "What am I looking at", "What lies straight ahead of you."),
-        action("more.sunrise", "Sunrise", "The time of day to 6:00.").new_ok(),
-        toggle("more.no_cops", "No random police", "No police cars on patrol.").new_ok(),
-        toggle("more.no_trains", "No random trains", "No trains.").new_ok(),
-        toggle("more.no_boats", "No random boats", "No boats.").new_ok(),
-        toggle("more.peds_flee", "People flee", "Everyone runs from you.").new_ok(),
-        Item::new("more.gravity", "Gravity", "Lighter gravity for everything.", Kind::Choice(&GRAVITY_LABELS)).new_test(),
-        Item::new("more.rain", "Rain", "How hard it rains.", Kind::Number { min: 0.0, max: 1.0, step: 0.25, decimals: 2, suffix: "" }).new_ok(),
-        Item::new("more.wind", "Wind", "Wind speed.", Kind::Number { min: 0.0, max: 12.0, step: 1.0, decimals: 0, suffix: " m/s" }).new_ok(),
-        action("more.clear_effects", "Clear screen effects", "Removes screen filters.").new_ok(),
-        action("more.stop_shake", "Stop camera shake", "Steadies the camera.").new_ok(),
-        action("more.next_radio", "Next radio track", "Skips the song.").new_ok(),
-        page("go.info", "Info", "Position, speed, health, wanted level and FPS.", INFO).new_ok(),
+        page("go.time", "时间", "任意整点、前后一小时、跟随电脑时钟。", TIME),
+        action("world.inspect", "检视", "把修改器看到的你和世界写进 ghst-trainer-zh.log。"),
+        action("world.companion", "生成同伴", "在你前方生成一个人，面向你。"),
+        action("world.prop", "生成道具", "在你前方地面生成一个道具。"),
+        action("world.look", "正在看什么", "你正前方是什么。"),
+        action("more.sunrise", "日出", "把时间调到 6:00。").new_ok(),
+        toggle("more.no_cops", "没有随机警察", "没有巡逻的警车。").new_ok(),
+        toggle("more.no_trains", "没有随机列车", "没有列车。").new_ok(),
+        toggle("more.no_boats", "没有随机船只", "没有船。").new_ok(),
+        toggle("more.peds_flee", "人群逃跑", "所有人都躲着你跑。").new_ok(),
+        Item::new("more.gravity", "重力", "所有东西的重力变轻。", Kind::Choice(&GRAVITY_LABELS)).new_test(),
+        Item::new("more.rain", "下雨", "雨下得多大。", Kind::Number { min: 0.0, max: 1.0, step: 0.25, decimals: 2, suffix: "" }).new_ok(),
+        Item::new("more.wind", "风速", "风有多大。", Kind::Number { min: 0.0, max: 12.0, step: 1.0, decimals: 0, suffix: " m/s" }).new_ok(),
+        action("more.clear_effects", "清除画面特效", "去掉画面滤镜。").new_ok(),
+        action("more.stop_shake", "停止镜头晃动", "让镜头稳下来。").new_ok(),
+        action("more.next_radio", "下一首电台", "切歌。").new_ok(),
+        page("go.info", "信息", "坐标、速度、生命、通缉等级和帧率。", INFO).new_ok(),
     ]);
     pages[WORLD] = Page {
-        title: "World",
+        title: "世界",
         items: world,
         searchable: false,
         tab: true,
     };
     pages[WEATHER] = Page {
-        title: "Weather",
+        title: "天气",
         items: vec![
             Item::new(
                 "weather.type",
-                "Weather",
-                "Pick the weather; it stays until Natural.",
+                "天气",
+                "挑一种天气；会一直保持到选“自然”。",
                 Kind::Choice(&WEATHER_LABELS),
             ),
             action(
                 "weather.natural",
-                "Natural",
-                "The weather follows its own cycle again.",
+                "自然",
+                "天气重新按自己的周期变化。",
             ),
             toggle(
                 "weather.freeze",
-                "Freeze weather",
-                "The weather does not change.",
+                "冻结天气",
+                "天气不再变化。",
             ),
         ],
         searchable: false,
         tab: false,
     };
     pages[TIME] = Page {
-        title: "Time of day",
+        title: "时间",
         items: vec![
             Item::new(
                 "time.hour",
-                "Hour",
-                "Set the time of day. Not while the game is still loading.",
+                "小时",
+                "设置一天中的时间。游戏还在加载时不行。",
                 Kind::Number {
                     min: 0.0,
                     max: 23.0,
@@ -795,24 +795,24 @@ pub fn pages() -> Vec<Page> {
                     suffix: ":00",
                 },
             ),
-            action("time.forward", "Hour forward", "One hour on."),
-            action("time.back", "Hour back", "One hour back."),
+            action("time.forward", "前进一小时", "往后一小时。"),
+            action("time.back", "后退一小时", "往前一小时。"),
             toggle(
                 "time.system",
-                "Sync with system",
-                "The time of day follows the PC's clock.",
+                "跟随系统时间",
+                "游戏时间跟随电脑时钟。",
             ),
         ],
         searchable: false,
         tab: false,
     };
     pages[SETTINGS] = Page {
-        title: "Settings",
+        title: "设置",
         items: vec![
             Item::new(
                 "menu.scale",
-                "Menu size",
-                "The menu's size against the picture's height.",
+                "菜单大小",
+                "菜单相对画面高度的尺寸。",
                 Kind::Number {
                     min: 0.6,
                     max: 1.6,
@@ -823,14 +823,14 @@ pub fn pages() -> Vec<Page> {
             ),
             Item::new(
                 "menu.side",
-                "Menu side",
-                "Which side of the picture the menu sits on (top right by default).",
+                "菜单位置",
+                "菜单贴在画面哪一侧（默认右上）。",
                 Kind::Choice(&SIDE_LABELS),
             ),
             Item::new(
                 "menu.opacity",
-                "Panel opacity",
-                "How solid the glass panel is. 90% keeps text readable on a bright scene.",
+                "面板不透明度",
+                "玻璃底板有多实。90% 能在明亮场景里看清字。",
                 Kind::Number {
                     min: 80.0,
                     max: 100.0,
@@ -841,149 +841,149 @@ pub fn pages() -> Vec<Page> {
             ),
             Item::new(
                 "menu.motion",
-                "Motion",
-                "Full plays every animation; Reduced skips all but the selection plate; Off jumps instantly.",
+                "动效",
+                "完整：所有动画都播；精简：只留选中底板；关闭：瞬间切换。",
                 Kind::Choice(&MOTION_LABELS),
             ),
             toggle(
                 "settings.mission_patches",
-                "Allow mission script patches",
-                "Off by default. Skip mission and Skip checkpoint on fail patch story-script bytes and can clash with other mods.",
+                "允许修改任务脚本",
+                "默认关闭。“跳过任务”和“失败时跳过检查点”会改剧情脚本字节，可能和其他 mod 冲突。",
             ),
             toggle(
                 "settings.previews",
-                "Previews",
-                "On by default. While a vehicle or weapon row is highlighted, a picture box under the menu shows it. Pictures are PNG or JPG files in ghst-previews\\vehicles\\<model> and ghst-previews\\weapons\\<name> beside the DLL. The picture pack is an optional separate download (ghst-previews.zip) on the release page: extract it into the mods folder so you get mods\\ghst-previews\\... The box itself spawns nothing (Ghost preview, below, is the in-world copy).",
+                "预览图",
+                "默认开启。光标停在载具或武器行上时，菜单下方的图片框会显示对应图片。图片为 DLL 同目录下 ghst-previews\\vehicles\\<型号> 与 ghst-previews\\weapons\\<名称> 中的 PNG 或 JPG 文件。图片包是发布页上的可选单独下载（ghst-previews.zip）：解压到 mods 目录即可得到 mods\\ghst-previews\\... 图片框本身不会生成任何东西（下面的「幽灵预览」才是游戏内的实体副本）。",
             )
             .new_ok()
             .new_test(),
             toggle(
                 "settings.ghost",
-                "Ghost preview",
-                "On by default. While you browse a spawn list (Vehicles, Motorbikes, Boats, Aircraft), a see-through, frozen copy of the highlighted vehicle stands in front of you: no collision, can't be hurt, never spins, only one at a time. It goes when you leave the list, close the menu, get in a vehicle, die or load, and when you spawn the real one. It is made directly, not with the game's vehicle cheat, so the vehicle you spawned last stays. Trains get none. Not kept in ghst-trainer.ini: it starts at its default every game start.",
+                "幽灵预览",
+                "默认开启。浏览生成列表（载具、摩托车、船只、飞机）时，光标所指载具的半透明静止副本会出现在你面前：无碰撞、不受伤、不会旋转，同时只存在一个。离开列表、关闭菜单、上车、死亡或读档，以及生成真车时都会消失。它是直接生成的，不走游戏的载具作弊函数，因此不会顶掉你上次生成的载具。列车不提供预览。不保存在 ghst-trainer-zh.ini 中：每次启动游戏恢复默认。",
             )
             .new_ok()
             .new_test(),
             action(
                 "settings.badges",
-                "Stars",
-                "Green = new and checked. Orange = new or changed: test it in the game. Red = broken. Grey = pending (waiting on something). They can combine.",
+                "星标",
+                "绿星：新增且已验证。橙星：新增或修好，请在游戏里试。红星：失效。灰星：待定（在等某个东西）。可以同时出现。",
             )
             .new_test(),
-            action("settings.about", "About", "What this menu is."),
+            action("settings.about", "关于", "这个菜单是什么。"),
         ],
         searchable: false,
         tab: true,
     };
     pages[VEHICLE_MORE] = Page {
-        title: "More vehicle options",
+        title: "更多载具选项",
         items: vec![
-        action("more.veh_fix_tyres", "Fix tyres", "Mends every burst tyre.").new_test(),
-        toggle("more.veh_tyres", "Bulletproof tyres", "Tyres never burst.").new_ok(),
+        action("more.veh_fix_tyres", "修补轮胎", "补好每一条爆掉的轮胎。").new_test(),
+        toggle("more.veh_tyres", "防弹轮胎", "轮胎不会爆。").new_ok(),
         toggle(
             "more.veh_autorepair",
-            "Auto repair",
-            "On every time the game starts (turn it off here and it stays off, kept as auto_repair in ghst-trainer.ini). Keeps the vehicle you're in fixed and unbreakable: repaired whenever it is damaged (at most once a second), invincible, tyres that can't burst. Your own god mode is separate and starts off.",
+            "自动修理",
+            "每次启动游戏时自动开启（在此关闭后会保持关闭，作为 auto_repair 保存在 ghst-trainer-zh.ini 中）。让你所在载具保持完好且不可损坏：受损即修复（每秒最多一次）、无敌、轮胎不会爆。与人物「无敌」相互独立，人物无敌默认关闭。",
         )
         .new_ok()
         .new_test(),
-        toggle("more.veh_invisible", "Invisible vehicle", "Nobody sees the vehicle you're in.").new_ok(),
-        toggle("more.veh_seatbelt", "Seatbelt", "You never fall off a bike or out through the windscreen.").new_ok(),
-        action("more.veh_doors_open", "Open doors", "Opens every door.").new_ok(),
-        action("more.veh_doors_shut", "Shut doors", "Shuts every door.").new_ok(),
-        action("more.veh_lock", "Lock doors", "Locks the vehicle.").new_ok(),
-        action("more.veh_unlock", "Unlock doors", "Unlocks the vehicle.").new_ok(),
-        toggle("more.veh_spawn_clean", "Clean spawned cars", "On by default. A car the trainer spawns comes out not stolen, owned by you, unlocked and with its tracker part removed, meant to let Paint & Spray register it (not yet confirmed in game). Test it: the log says what it read (lines start spawnclean:).").new_ok().new_test(),
-        action("more.veh_remove_tracker", "Remove tracker", "Takes the tracker part off the vehicle you're in, and marks it not stolen and owned by you. Test it: check the tracker icon is gone.").new_ok().new_test(),
-        action("more.veh_register", "Register vehicle", "Marks the vehicle you're in as yours: not stolen, owned by you, unlocked, tracker removed, and the game's ownership decorators set (worldsmith by worldsmithh's way). Since v0.5.5 it also links the vehicle to a garage record of the same model that you already own (the link My cars uses), because the earlier flags alone left the mod shop saying it isn't registered. If you own no car of that model there is no record to link. Untested, may not work. Logged with register: lines.").new_ok().new_test(),
-        Item::new("more.veh_lights", "Lights", "Headlights normal, always on, or off (Off uses the earlier games' value; test it).", Kind::Choice(&LIGHT_LABELS)).new_test(),
-        action("more.veh_windows_down", "Windows down", "Rolls every window down.").new_test(),
-        action("more.veh_windows_up", "Windows up", "Rolls every window up.").new_test(),
-        action("more.veh_jump", "Vehicle jump", "Throws the vehicle up and on.").new_ok(),
-        action("more.veh_stop", "Instant stop", "Stops the vehicle dead.").new_ok(),
-        Item::new("more.veh_power", "Power multiplier", "The game's cheat power increase for the vehicle you're in (1x is stock).", Kind::Number { min: 1.0, max: 50.0, step: 1.0, decimals: 0, suffix: "x" }).new_test(),
-        Item::new("more.veh_speed_limit", "Top speed limit", "Caps the vehicle's speed; 0 is no limit.", Kind::Number { min: 0.0, max: 100.0, step: 5.0, decimals: 0, suffix: " m/s" }).new_test(),
-        Item::new("more.veh_dirt", "Dirt", "How dirty the vehicle is (0 clean, 15 filthy).", Kind::Number { min: 0.0, max: 15.0, step: 1.0, decimals: 0, suffix: "" }).new_ok(),
-        action("more.veh_enter_nearest", "Enter nearest vehicle", "Puts you in the driver's seat of the closest vehicle within 50 m.").new_ok(),
-        action("more.veh_explode", "Explode vehicle", "Blows up the vehicle you're in (get out first).").new_ok(),
-        toggle("more.nos", "NOS", "While on, hold the NOS key (Left Shift; nos_key in ghst-trainer.ini) in a vehicle to boost.").new_test(),
-        Item::new("more.nos_strength", "NOS strength", "How hard NOS pushes.", Kind::Number { min: 1.0, max: 10.0, step: 1.0, decimals: 0, suffix: "" }).new_test(),
-        toggle("more.juggernaut", "JUGGERNAUT", "While you are driving: your vehicle takes no damage and throws the cars it meets out of the way (within 8 m). v0.4.6: wakes a car before pushing it; the log says what it did.").new_test(),
-        Item::new("more.juggernaut_strength", "JUGGERNAUT strength", "How hard other cars are thrown (used while JUGGERNAUT is on).", Kind::Number { min: 1.0, max: 10.0, step: 1.0, decimals: 0, suffix: "" }).new_test(),
-        page("go.customize", "Customize", "Nitrous, performance, paint, tint, neon, wheels and rims for the vehicle you're in.", CUSTOMIZE).new_test(),
-        Item::header("hdr.vehicle.mycars", "My cars"),
-        action("garage.list", "List my cars", "Read-only: writes the cars you own (model, garage slot, record) and how many to ghst-trainer.log (lines start garage:), and says the count. Changes nothing. The way worldsmith by worldsmithh reads the garage, written anew for GHST.").new_ok().new_test(),
-        action("garage.spawn_all", "Spawn all my cars around me", "Brings every car you own (up to 40) in a ring around you, spaced by how many there are, nose to the middle: a few a frame, each model loaded first. Each is made directly (as the ghost preview makes its car), so the car you spawned last stays, and is then linked to its garage record so it is your car with its look; where the game refuses the link it is still the same model. Clear my spawned cars removes them. Back up your save first.").new_ok().new_test(),
-        action("garage.clear", "Clear my spawned cars", "Removes the cars Spawn all my cars around me made that are still there (not the one you're in). Your garage list is not touched.").new_ok().new_test(),
-        Item::header("hdr.vehicle.fuel", "Fuel & gauges"),
-        action("fuel.refuel", "Refuel", "Fills the tank of the vehicle you're in (the game's own fuel natives, Kerosene's way).").new_ok().new_test(),
-        toggle("fuel.infinite", "Infinite fuel", "The tank of the vehicle you're in can't run down; the car you leave burns fuel again, and so does this one when you turn it off.").new_ok().new_test(),
-        toggle("vehicle.speedo", "Speedometer", "While on, a small speed panel (mph) sits at the bottom right of the game while you're in a vehicle and the menu is closed. The game's own speed reading.").new_ok().new_test(),
-        Item::header("hdr.vehicle.unlocks", "Unlocks"),
-        action("unlock.all", "Unlock all car parts & weapons", "Opens the vehicle parts and the weapons and attachments the game keeps for a race, a challenge or the story, in the mod shops and gun stores (Octane's way: the game's own reward routine). Your challenges are not completed; paid-edition items are left alone. Tested only in Octane's simulator, not in the game: BACK UP YOUR SAVE FIRST. Loading a save locks them again.").new_ok().new_test(),
-        toggle("unlock.keep", "Keep them unlocked", "While on, looks every 10 s and opens again what a loaded save locked. Off stops looking; what was opened stays until a save is loaded.").new_ok().new_test(),
+        toggle("more.veh_invisible", "载具隐身", "没人看得见你所在的车。").new_ok(),
+        toggle("more.veh_seatbelt", "安全带", "不会从摩托车上摔下来，也不会从挡风玻璃飞出去。").new_ok(),
+        action("more.veh_doors_open", "开车门", "所有车门打开。").new_ok(),
+        action("more.veh_doors_shut", "关车门", "所有车门关上。").new_ok(),
+        action("more.veh_lock", "锁车门", "锁住这辆车。").new_ok(),
+        action("more.veh_unlock", "解锁车门", "解锁这辆车。").new_ok(),
+        toggle("more.veh_spawn_clean", "清理生成的车辆", "默认开启。修改器生成的车辆会设为非盗抢、归你所有、已解锁并移除追踪器，以便喷漆店登记（尚未在游戏中确认）。请自行测试：日志会写出读到的值（以 spawnclean: 开头）。").new_ok().new_test(),
+        action("more.veh_remove_tracker", "移除追踪器", "拆掉你所在载具的追踪器部件，并标记为非盗抢、归你所有。请测试确认追踪器图标消失。").new_ok().new_test(),
+        action("more.veh_register", "登记载具", "把你所在载具标记为你的：非盗抢、归你所有、已解锁、移除追踪器，并设置游戏的所有权标记（worldsmith by worldsmithh 的方法）。自 v0.5.5 起，还会把该载具关联到你已拥有的同型号车库记录（「我的车」所用关联），因为仅靠先前的标记，改装店仍会提示未登记。若你没有该型号的车，则无记录可关联。未实机验证，可能无效。日志以 register: 开头。").new_ok().new_test(),
+        Item::new("more.veh_lights", "车灯", "大灯正常、常亮或关闭（关闭用的是旧作的值，请试一下）。", Kind::Choice(&LIGHT_LABELS)).new_test(),
+        action("more.veh_windows_down", "降下车窗", "把所有车窗降下来。").new_test(),
+        action("more.veh_windows_up", "升起车窗", "把所有车窗升上去。").new_test(),
+        action("more.veh_jump", "载具跳跃", "把车往上弹起来。").new_ok(),
+        action("more.veh_stop", "立即停车", "让车立刻停死。").new_ok(),
+        Item::new("more.veh_power", "动力倍率", "你所在的车用游戏的作弊动力提升（1 倍为原厂）。", Kind::Number { min: 1.0, max: 50.0, step: 1.0, decimals: 0, suffix: "x" }).new_test(),
+        Item::new("more.veh_speed_limit", "极速上限", "限制车速；0 表示不限。", Kind::Number { min: 0.0, max: 100.0, step: 5.0, decimals: 0, suffix: " m/s" }).new_test(),
+        Item::new("more.veh_dirt", "脏污程度", "车有多脏（0 干净，15 最脏）。", Kind::Number { min: 0.0, max: 15.0, step: 1.0, decimals: 0, suffix: "" }).new_ok(),
+        action("more.veh_enter_nearest", "上最近的车", "钻进 50 米内最近一辆车的驾驶座。").new_ok(),
+        action("more.veh_explode", "炸掉载具", "炸掉你所在的车（先下车）。").new_ok(),
+        toggle("more.nos", "氮气", "开启后，在车里按住氮气键（默认左 Shift；ghst-trainer-zh.ini 里的 nos_key）就加速。").new_test(),
+        Item::new("more.nos_strength", "氮气强度", "氮气推得多猛。", Kind::Number { min: 1.0, max: 10.0, step: 1.0, decimals: 0, suffix: "" }).new_test(),
+        toggle("more.juggernaut", "碾压模式", "你的车不受伤害，并把 8 米内撞到的车推开。v0.4.6：先把那辆车唤醒再推；日志会记录它做了什么。").new_test(),
+        Item::new("more.juggernaut_strength", "碾压强度", "把别的车推飞多狠（碾压模式开启时生效）。", Kind::Number { min: 1.0, max: 10.0, step: 1.0, decimals: 0, suffix: "" }).new_test(),
+        page("go.customize", "改装", "为你所在载具提供氮气、性能、涂装、玻璃膜、霓虹、轮毂与轮圈改装。", CUSTOMIZE).new_test(),
+        Item::header("hdr.vehicle.mycars", "我的车"),
+        action("garage.list", "列出我的车", "只读：把你拥有的车（型号、车库车位、记录）及数量写入 ghst-trainer-zh.log（以 garage: 开头），并提示总数。不做任何改动。按 worldsmith by worldsmithh 读取车库的方法为 GHST 重新实现。").new_ok().new_test(),
+        action("garage.spawn_all", "在我周围生成我的全部车", "把你拥有的全部车（最多 40 辆）围成一圈生成在你周围，按数量均分间距、车头朝向中心：每帧生成几辆，先加载各自模型。每辆都直接生成（同「幽灵预览」的方式），因此不会顶掉你上次生成的车，随后关联到对应车库记录以保留你的车与外观；若游戏拒绝关联，型号仍相同。用「清除我生成的车」移除它们。请先备份存档。").new_ok().new_test(),
+        action("garage.clear", "清除我生成的车", "移除「在我周围生成我的全部车」生成且仍在场的车（不含你当前所在的车）。不改动你的车库列表。").new_ok().new_test(),
+        Item::header("hdr.vehicle.fuel", "燃油与仪表"),
+        action("fuel.refuel", "加满油", "加满你所在载具的油箱（使用游戏自身的燃油原生函数，Kerosene 的方法）。").new_ok().new_test(),
+        toggle("fuel.infinite", "无限燃油", "你所在载具的油箱不会消耗；离开这辆车后它会重新耗油，关掉此项后当前这辆也会恢复耗油。").new_ok().new_test(),
+        toggle("vehicle.speedo", "速度表", "开启后，当你在载具内且菜单关闭时，游戏右下角会显示一个小速度面板（mph）。读数为游戏自身的速度值。").new_ok().new_test(),
+        Item::header("hdr.vehicle.unlocks", "解锁"),
+        action("unlock.all", "解锁全部汽车配件与武器", "在改装店和枪械店解锁游戏为比赛、挑战或剧情保留的载具配件、武器与附件（Octane 的方法：调用游戏自身的奖励流程）。不会完成你的挑战；付费版内容不受影响。仅在 Octane 的模拟器中测过，未在游戏中实测：请先备份存档。读取存档后会重新锁上。").new_ok().new_test(),
+        toggle("unlock.keep", "保持解锁状态", "开启后每 10 秒检查一次，把读档后重新锁上的内容再次解锁。关闭即停止检查；已解锁的内容会保留，直到再次读档。").new_ok().new_test(),
         ],
         searchable: false,
         tab: false,
     };
     pages[CUSTOMIZE] = Page {
-        title: "Customize",
+        title: "改装",
         items: vec![
             toggle(
                 "more.nitrous",
-                "Nitrous",
-                "Fits the game's nitrous part to the vehicle you're in and keeps it full while on (gta6master's way).",
+                "氮气改装",
+                "给你所在的车装上游戏的氮气部件，并在开启期间保持满气（gta6master 的做法）。",
             )
             .new_test(),
-            Item::header("hdr.custom.performance", "Performance"),
-            action("custom.max_all", "Max all performance", "Puts the best engine (Upgrade Stage 4) and transmission (Level 3) parts on the vehicle you're in. The game takes the part made for this car and refuses the others. Part ids: ViceHook; names: Kerosene.").new_ok().new_test(),
-            Item::new("custom.engine", "Engine", "An engine part for the vehicle you're in, by number (many belong to one model's kit; the game refuses those that don't fit). Left and Right step, it goes on at once.", Kind::Choice(&ENGINE_LABELS)).new_ok().new_test(),
-            Item::new("custom.transmission", "Transmission", "A transmission part for the vehicle you're in.", Kind::Choice(&TRANSMISSION_LABELS)).new_ok().new_test(),
-            Item::new("custom.brakes", "Brakes", "A brake part for the vehicle you're in, by number (what each does hasn't been tried).", Kind::Choice(&BRAKE_LABELS)).new_ok().new_test(),
-            Item::new("custom.suspension", "Suspension", "A suspension part for the vehicle you're in, by number (what each does hasn't been tried).", Kind::Choice(&SUSPENSION_LABELS)).new_ok().new_test(),
-            Item::header("hdr.custom.cosmetics", "Cosmetics"),
-            Item::new("custom.primary", "Primary colour", "The game's primary paint (premix) on the vehicle you're in; it replaces the paint there.", Kind::Choice(&PAINT_1_LABELS)).new_ok().new_test(),
-            Item::new("custom.secondary", "Secondary colour", "The game's secondary paint (premix).", Kind::Choice(&PAINT_2_LABELS)).new_ok().new_test(),
-            Item::new("custom.paint3", "Third colour", "The game's third paint (premix: trim or stripes on most cars).", Kind::Choice(&PAINT_3_LABELS)).new_ok().new_test(),
-            Item::new("custom.tint", "Window tint", "The game's window tints.", Kind::Choice(&TINT_LABELS)).new_ok().new_test(),
-            Item::new("custom.neon_colour", "Neon kit", "A neon kit in this colour on the vehicle you're in: the game's neon lights every zone at once. Seen on the car's part list in ViceHook's test; the glow itself isn't confirmed in a picture yet.", Kind::Choice(&NEON_LABELS)).new_ok().new_test(),
-            Item::new("custom.wheels", "Wheel style", "The game's wheel styles (unnamed, by number).", Kind::Choice(&WHEEL_LABELS)).new_ok().new_test(),
-            page("go.rims", "Rims", "Every rim the game has, by its shop name (475). Type to filter.", RIMS_PAGE).new_ok().new_test(),
-            action("custom.random", "Random custom", "A random primary and secondary paint, tint, wheel style and rims.").new_ok().new_test(),
-            action("custom.stock", "Stock", "Takes off the parts GHST put on the vehicle you're in since the game started. It can't bring back the factory look of parts changed outside GHST, and the game's remove native ignores some parts, which stay on. Untested, may not work.").new_test(),
-            toggle("custom.neon_front", "Neon front", NEON_ZONE_HELP).new_test(),
-            toggle("custom.neon_sides", "Neon sides", NEON_ZONE_HELP).new_test(),
-            toggle("custom.neon_rear", "Neon rear", NEON_ZONE_HELP).new_test(),
-            action("custom.light_colour", "Light colour", "Steps through the headlight tint parts of the vehicle you're in (the Headlight Tint slot). The v0.4.2 way crashed the game and is not used. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.livery", "Livery", "Steps through the liveries and wraps. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.body", "Body parts", "Steps through the bodywork, styling, fender, trunk and aero parts. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.plates", "Plates", "Steps through the plate styles. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.horn", "Horn", "Steps through the parts of this model whose names say horn. No menu in the comparison has a horn row and the game files name no horn slot, so this is a guess. Untested, may not work.").new_test(),
-            action("custom.siren", "Siren", "Steps through the siren, light bar and siren sound parts; when the model has none, it tries Kerosene's four police siren parts (MIT). Kerosene fits those through the game's internal add routine because the add native refuses them outside a police kit, so they may not go on. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.tires", "Tires", "Steps through the tires. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.spoiler", "Spoiler", "Steps through the spoilers. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.bumpers", "Bumpers", "Steps through the front and rear bumpers. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.hood", "Hood", "Steps through the hoods. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.skirts", "Side skirts", "Steps through the side skirts. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.exhaust", "Exhaust", "Steps through the exhausts. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.roof", "Roof", "Steps through the roofs. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.interior", "Interior", "Steps through the interiors. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.seats", "Seats", "Steps through the seats. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.tail_tint", "Tail light tint", "Steps through the tail light tints. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
-            action("custom.pearlescent", "Pearlescent", "Steps through the pearlescent paints. Each press puts on the next part of this kind that this car's model has in its kits (the list is Octane's, MIT; the slot comes from the game, Kerosene's way, MIT), and takes off the one the last press put on. Untested, may not work: the game refuses some parts, and the log says which (custom: lines).").new_test(),
+            Item::header("hdr.custom.performance", "性能"),
+            action("custom.max_all", "性能全满", "为你所在载具装上最好的引擎（升级阶段 4）和变速箱（等级 3）配件。游戏只接受为该车适配的配件，其余会拒绝。配件 ID 来自 ViceHook；名称来自 Kerosene。").new_ok().new_test(),
+            Item::new("custom.engine", "引擎", "按编号为你所在载具装一个引擎配件（很多配件属于特定型号套件，不适配的会被游戏拒绝）。按左、右切换，选定即装上。", Kind::Choice(&ENGINE_LABELS)).new_ok().new_test(),
+            Item::new("custom.transmission", "变速箱", "为你所在载具装一个变速箱配件。", Kind::Choice(&TRANSMISSION_LABELS)).new_ok().new_test(),
+            Item::new("custom.brakes", "刹车", "按编号为你所在载具装一个刹车配件（各配件效果未实测）。", Kind::Choice(&BRAKE_LABELS)).new_ok().new_test(),
+            Item::new("custom.suspension", "悬挂", "按编号为你所在载具装一个悬挂配件（各配件效果未实测）。", Kind::Choice(&SUSPENSION_LABELS)).new_ok().new_test(),
+            Item::header("hdr.custom.cosmetics", "外观"),
+            Item::new("custom.primary", "主色", "把游戏的主色漆（预调）涂到你所在载具上，会替换原有主色。", Kind::Choice(&PAINT_1_LABELS)).new_ok().new_test(),
+            Item::new("custom.secondary", "副色", "游戏的副色漆（预调）。", Kind::Choice(&PAINT_2_LABELS)).new_ok().new_test(),
+            Item::new("custom.paint3", "第三色", "游戏的第三色漆（预调：多数车型上用于饰条或条纹）。", Kind::Choice(&PAINT_3_LABELS)).new_ok().new_test(),
+            Item::new("custom.tint", "车窗贴膜", "游戏的车窗玻璃膜。", Kind::Choice(&TINT_LABELS)).new_ok().new_test(),
+            Item::new("custom.neon_colour", "霓虹套件", "为你所在载具装上该颜色的霓虹套件：本作的霓虹会一次点亮所有区域。在 ViceHook 的测试中已见于车辆配件列表；发光效果尚未有截图确认。", Kind::Choice(&NEON_LABELS)).new_ok().new_test(),
+            Item::new("custom.wheels", "轮毂样式", "游戏的轮毂样式（无名称，按编号）。", Kind::Choice(&WHEEL_LABELS)).new_ok().new_test(),
+            page("go.rims", "轮圈", "游戏内全部轮圈，按商店名称列出（475 项）。可直接打字筛选。", RIMS_PAGE).new_ok().new_test(),
+            action("custom.random", "随机改装", "随机主色、副色、玻璃膜、轮毂样式与轮圈。").new_ok().new_test(),
+            action("custom.stock", "原厂", "卸掉本次启动游戏以来 GHST 给你所在载具装上的配件。无法还原在 GHST 之外改过的原厂外观；游戏的移除原生函数会忽略部分配件，那些配件会留在车上。未实机验证，可能无效。").new_test(),
+            toggle("custom.neon_front", "前部霓虹", NEON_ZONE_HELP).new_test(),
+            toggle("custom.neon_sides", "侧部霓虹", NEON_ZONE_HELP).new_test(),
+            toggle("custom.neon_rear", "后部霓虹", NEON_ZONE_HELP).new_test(),
+            action("custom.light_colour", "灯光颜色", "依次切换你所在载具的车灯染色配件（Headlight Tint 槽位）。v0.4.2 的做法会导致游戏崩溃，已弃用。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.livery", "车身涂装", "依次切换车身涂装与贴膜。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.body", "车身部件", "依次切换车身外观、装饰、翼子板、后备箱与空气动力学部件。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.plates", "车牌", "依次切换车牌样式。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.horn", "喇叭", "依次切换该型号中名称含 horn（喇叭）的配件。对照的修改器里没有喇叭行，游戏文件中也未命名喇叭槽位，因此属于推测。未实机验证，可能无效。").new_test(),
+            action("custom.siren", "警笛", "依次切换警笛、警灯条与警笛音效配件；该车型没有时，会尝试 Kerosene 的四个警车警笛配件（MIT）。Kerosene 通过游戏内部装配流程安装这些配件，因为加装原生函数在非警车套件下会拒绝它们，所以可能装不上。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.tires", "轮胎", "依次切换轮胎。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.spoiler", "尾翼", "依次切换尾翼。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.bumpers", "保险杠", "依次切换前后保险杠。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.hood", "引擎盖", "依次切换引擎盖。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.skirts", "侧裙", "依次切换侧裙。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.exhaust", "排气管", "依次切换排气管。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.roof", "车顶", "依次切换车顶。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.interior", "内饰", "依次切换内饰。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.seats", "座椅", "依次切换座椅。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.tail_tint", "尾灯染色", "依次切换尾灯染色。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
+            action("custom.pearlescent", "珠光漆", "依次切换珠光漆。每次按下会装上该车型套件中此类配件的下一个（配件表来自 Octane，MIT；槽位按 Kerosene 的方法从游戏读取，MIT），并卸掉上一次装的。未实机验证，可能无效：游戏会拒绝部分配件，日志会写明（custom: 行）。").new_test(),
         ],
         searchable: false,
         tab: false,
     };
     pages[RIMS_PAGE] = Page {
-        title: "Rims",
+        title: "轮圈",
         items: crate::parts_data::RIMS
             .iter()
             .map(|&(name, part)| {
                 Item::new(
                     leak(format!("{RIM_PREFIX}{part:08X}")),
                     name,
-                    "Puts these rims on the vehicle you're in (the game's add native). Type to filter.",
+                    "把这些轮圈装到你所在载具上（使用游戏的加装原生函数）。可打字筛选。",
                     Kind::Action,
                 )
                 .new_ok()
@@ -994,26 +994,26 @@ pub fn pages() -> Vec<Page> {
         tab: false,
     };
     pages[INFO] = Page {
-        title: "Info",
+        title: "信息",
         items: vec![
             action(
                 "info.position",
-                "Position",
-                "Where you are, in the footer and the log.",
+                "坐标",
+                "你在哪，写在底栏和日志里。",
             )
             .new_ok(),
-            action("info.speed", "Speed", "How fast you (or your vehicle) go.").new_ok(),
-            action("info.health", "Health", "Your health of its maximum.").new_ok(),
+            action("info.speed", "速度", "你（或你的车）跑多快。").new_ok(),
+            action("info.health", "生命", "你当前生命占上限多少。").new_ok(),
             action(
                 "info.wanted",
-                "Wanted level",
-                "Your wanted level and its maximum.",
+                "通缉等级",
+                "你的通缉等级和上限。",
             )
             .new_ok(),
             action(
                 "info.fps",
-                "FPS",
-                "The game's updates per second, as the trainer counts them.",
+                "帧率",
+                "游戏每秒更新多少次，按修改器的计数。",
             )
             .new_ok(),
         ],
@@ -1021,7 +1021,7 @@ pub fn pages() -> Vec<Page> {
         tab: false,
     };
     let mut attributes = Vec::new();
-    for (c, who) in ["Lucia", "Jason"].iter().enumerate() {
+    for (c, who) in ["露西亚", "杰森"].iter().enumerate() {
         attributes.push(Item::header(leak(format!("hdr.attr.{c}")), who));
         for (a, name) in ATTRIBUTE_LABELS.iter().enumerate() {
             attributes.push(
@@ -1029,7 +1029,7 @@ pub fn pages() -> Vec<Page> {
                     leak(format!("attr.{c}.{a}")),
                     name,
                     leak(format!(
-                        "{who}'s {name} rank, 0-100 (character progress; applies at once)."
+                        "{who}的{name}等级，0-100（角色进度，立即生效）。"
                     )),
                     Kind::Number {
                         min: 0.0,
@@ -1044,20 +1044,20 @@ pub fn pages() -> Vec<Page> {
         }
     }
     pages[ATTRIBUTES] = Page {
-        title: "Attributes",
+        title: "属性",
         items: attributes,
         searchable: false,
         tab: false,
     };
     pages[MONEY] = Page {
-        title: "Money",
+        title: "金钱",
         items: MONEY_PRESETS
             .iter()
             .map(|&(id, label, _)| {
                 action(
                     id,
                     label,
-                    "ONLINE/RISKY. Adds this much to your story cash right away, through the game's own inventory reward (gta6master's way). BACK UP YOUR SAVE FIRST. If the new total would go over the game's $20,000 wallet limit, the limit is lifted first (to $2,147,483,647), the same safe write as v0.4.9's No wallet limit: only when the entry holds $20,000 or the raised value. On unless money = no under [risky] in ghst-trainer.ini; story mode only; every step is logged (money: lines).",
+                    "线上/风险。通过游戏自身的物品奖励立即把该金额加进剧情现金（gta6master 的方法）。请先备份存档。若加完后会超过游戏的 $20,000 钱包上限，会先解除上限（提到 $2,147,483,647），与 v0.4.9 的「无钱包上限」采用同样的安全写入：仅当该条目为 $20,000 或已提高的值时才改。默认开启，除非 ghst-trainer-zh.ini 的 [risky] 下设了 money = no；仅限剧情模式；每一步都会写进日志（money: 行）。",
                 )
                 .new_ok()
                 .new_test()
@@ -1065,18 +1065,18 @@ pub fn pages() -> Vec<Page> {
             .chain(std::iter::once(
                 action(
                     "money.status",
-                    "Wallet & bank status",
-                    "Shows your cash on hand (wallet), stash, bank and total, read with the game's own balance getters (KillianG's gta6-mod-sdk, MIT; the getters' bytes are checked first). Read-only: it changes nothing, so it does not need money = yes.",
+                    "钱包与银行状态",
+                    "显示你手头现金（钱包）、藏匿现金、银行与总额，通过游戏自身的余额读取函数获取（KillianG 的 gta6-mod-sdk，MIT；会先校验函数字节）。只读：不做任何改动，因此不需要设置 money = yes。",
                 )
                 .new_ok()
                 .new_test(),
             ))
-            .chain(std::iter::once(Item::header("hdr.money.buckme", "BuckMe bank")))
+            .chain(std::iter::once(Item::header("hdr.money.buckme", "BuckMe 银行")))
             .chain(BUCKME_PRESETS.iter().map(|&(id, label, _)| {
                 action(
                     id,
                     label,
-                    "BACK UP YOUR SAVE FIRST. Pays this much into your BuckMe bank account through the game's own deposit (the transaction the game uses when you're paid: Octane's and Kerosene's way), never by writing the balance. What goes over the account's limit isn't added. Story mode only; off if money = no under [risky] in ghst-trainer.ini; logged with bank: lines.",
+                    "请先备份存档。通过游戏自身的存款流程（游戏发薪时使用的交易：Octane 与 Kerosene 的方法）把该金额存入你的 BuckMe 银行账户，绝不直接改写余额。超过账户上限的部分不会存入。仅限剧情模式；若 ghst-trainer-zh.ini 的 [risky] 下设了 money = no 则关闭；日志以 bank: 开头。",
                 )
                 .new_ok()
                 .new_test()
@@ -1166,17 +1166,17 @@ impl Leonida {
         match (id, value) {
             ("settings.previews", Value::Bool(on)) => {
                 knobs::PREVIEWS.store(on, std::sync::atomic::Ordering::Relaxed);
-                return Ok(Some(format!("Previews {}.", if on { "on" } else { "off" })));
+                return Ok(Some(format!("预览图：{}。", if on { "开" } else { "关" })));
             }
             ("settings.ghost", Value::Bool(on)) => {
                 crate::config::set_ghost_preview(on);
                 knobs::log(&format!(
-                    "ghost: Ghost preview {}",
-                    if on { "on" } else { "off" }
+                    "ghost: 幽灵预览 {}",
+                    if on { "开" } else { "关" }
                 ));
                 return Ok(Some(format!(
-                    "Ghost preview {}.",
-                    if on { "on" } else { "off" }
+                    "幽灵预览：{}。",
+                    if on { "开" } else { "关" }
                 )));
             }
             ("vehicles.spawn_mode", value) => {
@@ -1186,11 +1186,11 @@ impl Leonida {
                     _ => !crate::config::spawn_inside(),
                 };
                 crate::config::set_spawn_inside(inside);
-                knobs::log(&format!("spawnmode: {}", SPAWN_MODES[usize::from(inside)]));
+                knobs::log(&format!("生成方式：{}", SPAWN_MODES[usize::from(inside)]));
                 return Ok(Some(if inside {
-                    "Spawn mode: Inside. You'll be put in the driver's seat with the engine running.".to_owned()
+                    "生成方式：坐进车内。你会坐进驾驶座，引擎已启动。".to_owned()
                 } else {
-                    "Spawn mode: In front. Vehicles appear in front of you.".to_owned()
+                    "生成方式：在前方。载具会出现在你面前。".to_owned()
                 }));
             }
             ("menu.scale", Value::Number(v)) => knobs::MENU_SCALE.set(v as f32),
@@ -1207,17 +1207,17 @@ impl Leonida {
             ("settings.mission_patches" | "world.mission_patches", Value::Bool(on)) => {
                 crate::config::set_mission_patches(on);
                 return Ok(Some(if on {
-                    "Mission script patches ON: Skip mission and Skip checkpoint on fail can patch story-script bytes now; they can clash with other mods.".to_owned()
+                    "任务脚本补丁已开启：「跳过任务」与「失败时跳过检查点」现在可以改写剧情脚本字节；可能与其他修改器冲突。".to_owned()
                 } else {
-                    "Mission script patches off: Skip mission and Skip checkpoint on fail are dimmed again.".to_owned()
+                    "任务脚本补丁已关闭：「跳过任务」与「失败时跳过检查点」重新灰显。".to_owned()
                 }));
             }
             ("settings.badges", _) => {
-                return Ok(Some("Stars: green = new and checked, orange = new or changed (test it in the game), red = broken, grey = pending (waiting on something). They can combine.".into()));
+                return Ok(Some("星标：绿星＝新增且已验证；橙星＝新增或修好，请在游戏里试；红星＝失效；灰星＝待定（在等某个东西）。可以同时出现。".into()));
             }
             ("settings.about", _) => {
                 return Ok(Some(format!(
-                    "GHST Trainer {}: VIper's trainer menu for VIctory-NVIDIA. F4 opens and closes it; arrows or the number pad move, Enter or 5 selects, Backspace or 0 goes back. Single player only. GPL-3.0-or-later.",
+                    "GHST Trainer 中文版 {}：VIctory-NVIDIA 的 VIper 式修改器菜单。F4 开关；方向键或小键盘移动，回车或 5 选择，退格或 0 返回。仅限单机。GPL-3.0-or-later。",
                     env!("CARGO_PKG_VERSION")
                 )));
             }
@@ -1272,7 +1272,7 @@ mod tests {
         for id in ["more.no_cops", "more.no_trains", "more.no_boats"] {
             assert!(ids.contains(&id), "{id} stays");
         }
-        assert_eq!(LEVEL_LABELS, ["Low", "Medium", "High"]);
+        assert_eq!(LEVEL_LABELS, ["低", "中", "高"]);
     }
 
     #[test]
@@ -1280,9 +1280,9 @@ mod tests {
         use crate::model::Badge;
         let p = pages();
         for (id, label, kind) in [
-            ("more.veh_spawn_clean", "Clean spawned cars", Kind::Toggle),
-            ("more.veh_remove_tracker", "Remove tracker", Kind::Action),
-            ("more.veh_register", "Register vehicle", Kind::Action),
+            ("more.veh_spawn_clean", "清理生成的车辆", Kind::Toggle),
+            ("more.veh_remove_tracker", "移除追踪器", Kind::Action),
+            ("more.veh_register", "登记载具", Kind::Action),
         ] {
             let item = p[VEHICLE_MORE].items.iter().find(|i| i.id == id).unwrap();
             assert_eq!(item.label, label);
@@ -1305,9 +1305,9 @@ mod tests {
                 .unwrap()
         };
         for (id, label) in [
-            ("custom.neon_front", "Neon front"),
-            ("custom.neon_sides", "Neon sides"),
-            ("custom.neon_rear", "Neon rear"),
+            ("custom.neon_front", "前部霓虹"),
+            ("custom.neon_sides", "侧部霓虹"),
+            ("custom.neon_rear", "后部霓虹"),
         ] {
             let item = find(id);
             assert_eq!(item.label, label);
@@ -1317,7 +1317,7 @@ mod tests {
             );
         }
         let kit = find("custom.neon_colour");
-        assert_eq!(kit.label, "Neon kit");
+        assert_eq!(kit.label, "霓虹套件");
         assert!(
             kit.badge.has(Badge::NEW)
                 && kit.badge.has(Badge::TEST)
@@ -1348,7 +1348,7 @@ mod tests {
                 .unwrap()
         };
         let god = find("player.god");
-        assert_eq!(god.label, "God mode");
+        assert_eq!(god.label, "无敌");
         assert!(god.badge.has(Badge::TEST));
         for (id, label, _) in MONEY_PRESETS {
             let row = find(id);
@@ -1361,7 +1361,7 @@ mod tests {
                 "{gone} was removed from the Money page in v0.5.0"
             );
         }
-        assert!(find("settings.badges").help.contains("Grey = pending"));
+        assert!(find("settings.badges").help.contains("灰星"));
     }
     use crate::actions::NotYet;
     use crate::model::{Input, Menu};
@@ -1383,16 +1383,16 @@ mod tests {
         assert_eq!(
             tabs,
             [
-                "Player",
-                "Character",
-                "Weapons",
-                "Vehicles",
-                "Motorbikes",
-                "Boats",
-                "Aircraft",
-                "Teleport",
-                "World",
-                "Settings"
+                "玩家",
+                "角色",
+                "武器",
+                "载具",
+                "摩托车",
+                "船只",
+                "飞机",
+                "传送",
+                "世界",
+                "设置"
             ]
         );
         assert_eq!(pages.iter().filter(|p| p.tab).count(), TABS);
@@ -1406,57 +1406,57 @@ mod tests {
             labels(PLAYER)[..13],
             [
                 // v0.5.5: acedeeno's most-used rows first, in his order.
-                "God mode",
-                "Never wanted",
-                "Clear wanted level and heat",
-                "Heal",
-                "Infinite ammo",
-                "Money (ONLINE/RISKY)",
-                "Infinite stamina",
-                "Fast run",
-                "Bulletproof",
-                "Fireproof",
-                "Explosion-proof",
-                "No fall damage",
-                "No ragdoll"
+                "无敌",
+                "永不通缉",
+                "清除通缉等级与热度",
+                "治疗",
+                "无限弹药",
+                "金钱（线上/风险）",
+                "无限体力",
+                "快速奔跑",
+                "防弹",
+                "防火",
+                "防爆",
+                "无摔伤",
+                "不倒地"
             ]
         );
         let vehicles = labels(VEHICLES_PAGE);
         // v0.5.3: Spawn mode is the first row of the Vehicles tab.
-        assert_eq!(vehicles[0], "Spawn mode");
+        assert_eq!(vehicles[0], "生成方式");
         let vehicles = &vehicles[1..];
-        assert_eq!(vehicles[0], "Current vehicle");
+        assert_eq!(vehicles[0], "当前载具");
         assert_eq!(
             &vehicles[1..6],
             [
-                "Flip upright",
-                "Boost",
-                "Invincible vehicle",
-                "Engine",
-                "More power"
+                "翻正",
+                "推进",
+                "载具无敌",
+                "引擎",
+                "更强动力"
             ]
         );
-        assert_eq!(vehicles[6], "More vehicle options");
-        assert_eq!(vehicles[7], "Spawn");
+        assert_eq!(vehicles[6], "更多载具选项");
+        assert_eq!(vehicles[7], "生成");
         assert_eq!(
             labels(WORLD)[..15],
             [
                 // v0.5.5: Clear area first, then the four traffic and pedestrian rows.
-                "Clear area",
-                "Traffic",
-                "Traffic level",
-                "Pedestrians",
-                "Pedestrian level",
-                "Morning",
-                "Noon",
-                "Evening",
-                "Night",
-                "Freeze time",
-                "Weather",
-                "Slow motion",
-                "Skip mission",
-                "Skip checkpoint on fail",
-                "Skip cutscene"
+                "清理周围",
+                "车流",
+                "车流密度",
+                "行人",
+                "行人密度",
+                "早晨",
+                "正午",
+                "傍晚",
+                "深夜",
+                "冻结时间",
+                "天气",
+                "慢动作",
+                "跳过任务",
+                "失败时跳过检查点",
+                "跳过过场"
             ]
         );
         assert!(
@@ -1602,7 +1602,7 @@ mod tests {
             p[BOATS_PAGE]
                 .items
                 .iter()
-                .all(|i| i.help.contains("open water"))
+                .all(|i| i.help.contains("开放水域"))
         );
         assert!(
             p[AIRCRAFT_PAGE]
@@ -1656,13 +1656,13 @@ mod tests {
         let mut m = Menu::new(pages(), 11);
         m.handle(Input::Toggle, &mut b);
         let v = m.view(&b);
-        assert_eq!(v.caption, "Player");
+        assert_eq!(v.caption, "玩家");
         assert_eq!(v.tab, PLAYER);
         // v0.5.8: never greyed out; while the game is still loading, no star either
         assert!(v.rows[0].enabled && v.rows[0].badge == pages()[0].items[0].badge);
-        assert!(v.footer_warns && v.footer.contains("ghst-trainer.log"));
+        assert!(v.footer_warns && v.footer.contains("ghst-trainer-zh.log"));
         m.handle(Input::Select, &mut b);
-        assert!(m.view(&b).footer.starts_with("Not available"));
+        assert!(m.view(&b).footer.starts_with("不可用"));
     }
 
     #[test]
@@ -1694,7 +1694,7 @@ mod tests {
             .unwrap();
         assert!(crate::config::mission_patches());
         assert_eq!(b.value("settings.mission_patches"), Value::Bool(true));
-        assert!(line.contains("Skip mission"), "{line}");
+        assert!(line.contains("跳过任务"), "{line}");
         b.set("settings.mission_patches", Value::Bool(false))
             .unwrap();
         assert!(!crate::config::mission_patches());
@@ -1759,7 +1759,7 @@ mod duplicate_tests {
     fn no_page_has_a_duplicate_row_label_or_id() {
         for page in pages() {
             // Labels are unique within a group (between two headers): the Attributes page lists the same four
-            // attribute names under "Lucia" and under "Jason", which are different rows.
+            // attribute names under "露西亚" and under "杰森", which are different rows.
             let grouped = page.items.iter().scan(0usize, |g, i| {
                 if i.header {
                     *g += 1;
@@ -1874,7 +1874,7 @@ mod duplicate_tests {
     #[test]
     fn the_money_page_is_the_eight_presets_and_the_status() {
         let p = pages();
-        let money = p.iter().find(|p| p.title == "Money").unwrap();
+        let money = p.iter().find(|p| p.title == "金钱").unwrap();
         let labels: Vec<&str> = money.items.iter().map(|i| i.label).collect();
         assert_eq!(
             labels,
@@ -1887,8 +1887,8 @@ mod duplicate_tests {
                 "+$200,000",
                 "+$500,000",
                 "+$1,000,000",
-                "Wallet & bank status",
-                "BuckMe bank",
+                "钱包与银行状态",
+                "BuckMe 银行",
                 "+$10,000 to BuckMe",
                 "+$100,000 to BuckMe",
                 "+$1,000,000 to BuckMe",
@@ -1972,16 +1972,16 @@ mod duplicate_tests {
                 "{id} is enabled with an orange star"
             );
             assert!(
-                item.help.contains("may not work"),
+                item.help.contains("可能无效"),
                 "{id} says it may not work"
             );
         }
         assert!(
             find("bank.add.10000")
                 .help
-                .starts_with("BACK UP YOUR SAVE FIRST")
+                .starts_with("请先备份存档")
         );
-        assert!(find("unlock.all").help.contains("BACK UP YOUR SAVE FIRST"));
+        assert!(find("unlock.all").help.contains("请先备份存档"));
         let rims: Vec<_> = p[RIMS_PAGE].items.iter().collect();
         assert_eq!(rims.len(), crate::parts_data::RIMS.len());
         assert!(
@@ -2004,14 +2004,14 @@ mod duplicate_tests {
         // Wanted level (set / read-out), Engine (on-off / part), Weather (page / choice), Allow mission script
         // patches (World and Settings: one switch), and the attribute names of Lucia and Jason (+ Health read-out).
         let known = [
-            "Wanted level",
-            "Engine",
-            "Weather",
-            "Allow mission script patches",
-            "Health",
-            "Stamina",
-            "Melee",
-            "Focus",
+            "通缉等级",
+            "引擎",
+            "天气",
+            "允许修改任务脚本",
+            "生命",
+            "体力",
+            "近战",
+            "专注",
         ];
         let mut seen = std::collections::HashMap::<&str, usize>::new();
         for r in rows.iter().filter(|r| !r.header) {
@@ -2037,14 +2037,14 @@ mod duplicate_tests {
         assert_eq!(
             labels(PLAYER)[..8],
             [
-                "God mode",
-                "Never wanted",
-                "Clear wanted level and heat",
-                "Heal",
-                "Infinite ammo",
-                "Money (ONLINE/RISKY)",
-                "Infinite stamina",
-                "Fast run"
+                "无敌",
+                "永不通缉",
+                "清除通缉等级与热度",
+                "治疗",
+                "无限弹药",
+                "金钱（线上/风险）",
+                "无限体力",
+                "快速奔跑"
             ]
         );
         assert_eq!(
@@ -2076,11 +2076,11 @@ mod duplicate_tests {
         assert_eq!(
             labels(WEAPONS_PAGE)[..5],
             [
-                "Explosive bullets",
-                "One-shot kills",
-                "Fully mod my gun",
-                "Give to",
-                "Give loadout"
+                "爆炸子弹",
+                "一击必杀",
+                "把手中枪械改装拉满",
+                "给到",
+                "发放整套装备"
             ]
         );
         assert_eq!(ids(WEAPONS_PAGE)[..2], ["more.explosive", "more.one_shot"]);
@@ -2103,8 +2103,8 @@ mod duplicate_tests {
         assert_eq!(all.iter().filter(|id| **id == "more.explosive").count(), 1);
         assert_eq!(all.iter().filter(|id| **id == "more.one_shot").count(), 1);
         // Teleport: Teleport to waypoint first (it already was).
-        assert_eq!(labels(TELEPORT)[0], "Teleport to waypoint");
+        assert_eq!(labels(TELEPORT)[0], "传送到导航点");
         // World: Clear area first.
-        assert_eq!(labels(WORLD)[0], "Clear area");
+        assert_eq!(labels(WORLD)[0], "清理周围");
     }
 }

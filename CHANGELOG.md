@@ -1,3 +1,43 @@
+# 更新记录（Changelog）
+
+## GHST Trainer 中文版（本仓库）
+
+基于上游 v0.5.9 的简体中文本地化。以下改动只涉及用户可见文字与字形渲染，不改动任何游戏逻辑、native 调用、
+偏移、配置键名或内部接口。
+
+- 渲染层：字形图集由「只预烘焙 ASCII 32–126」改为惰性缓存——ASCII 仍然预烘焙，其余字符（含中日韩）在首次用到时
+  经 GDI 从系统字体栅格化后缓存；字体回退链 微软雅黑 UI → 微软雅黑 → 黑体 → 宋体 → 系统默认。不随包分发字体文件。
+- 断行：改为按字符宽度折行，中文无空格时也能正确换行。
+- 页签图标：上游 v0.5.9 改为按页签名称匹配，中文版在 `paint.rs` 的映射表中补齐中文页签名（含新增「摩托车」），不再依赖英文标题文字。
+- 文案：页签、行名、帮助说明、底栏提示与通知、搜索占位、置灰原因、错误提示、动作结果、设置项、热键说明、ini 解析提示、
+  初始化四阶段提示全部汉化；载具、武器、人物专有名词保留英文。
+- 日志里 `init:`、`spawn:`、`money gate:`、`update {frame}:` 等排查行沿用上游英文，方便对照上游文档；界面提示与动作结果
+  同时写进日志，因此日志中英混排。
+- 文件与产物：包名 `ghst-trainer-zh`、DLL `ghst-trainer-zh.dll`、配置 `ghst-trainer-zh.ini`、日志
+  `ghst-trainer-zh.log`、额外载具表 `ghst-trainer-zh-vehicles.txt`，可与原版并存互不冲突。
+- CI：DLL 由 GitHub Actions 在 windows-latest 云端编译，支持手动触发，产物含 ZIP；打 `v*` 标签自动发布 Release。
+
+版本名跟随上游 **v0.5.9-zh.1**。本版从 v0.4.6-zh.1 同步到上游 v0.5.9（41 个提交、68 文件、
++40,259 / -1,876 行，上游迁址至 `ghstace/ghst-trainer`），完成增量汉化并保留 PS5 DualSense 直连支持。
+
+- **上游 v0.5.9 已原生包含的两项自维护补丁不再需要**：Larp 识别（`larp-image-*.dll`）与 kk-nice 的载具传送
+  （上游 PR #18）。
+- **全量增量汉化**：以 v0.4.6-zh.1 的 680 条词条为词典迁移既有译文，并新译 248+ 条新增 UI 文案
+  （菜单树、分类标签、SixM 提示、动作结果与 BuckMe / 车库 / 解锁 / 改装等新页面）。载具、武器、人物专有名词
+  保留英文；日志排查行沿用上游英文；`-zh` 文件名与 ini 键名保持一致。
+- **中文字形惰性缓存沿用**：`font.rs` / `gdi.rs` 上游零改动，零冲突平移，仅 `paint.rs` 补 2 处 `Arc<Glyph>` 借用。
+- **PS5 DualSense 直连支持保留**：`hid.rs` 平移至 v0.5.9，`poll.rs` / `lib.rs` / `leonida-menu/Cargo.toml`
+  按同样方式接入；上游仍无原生 HID 手柄读取。支持 DualSense（0CE6）与 DualSense Edge（0DF2），USB 与蓝牙并存。
+- **无动作热键（上游 v0.5.3 起）**：F5–F12 及 Shift 组合全部移除，README 热键表与 `ghst-trainer-zh.example.ini`
+  已按 v0.5.9 重建；旧 ini 的 `[keys]` 行会被安静忽略。
+- **未改动**：游戏 Hook、特征扫描、native 查找、内存保护、菜单按键映射语义、快捷键、载具与武器数据。
+- **验证**：`cargo test --workspace --locked`（130 + 86 + 21）、`cargo clippy --workspace --all-targets --locked -- -D warnings`
+  全部通过。已知限制：菜单打开时 DualSense 的 HID 按键仍会漏给游戏。
+
+---
+
+下方的版本条目是上游原始英文发布记录，原样保留以便对照。
+
 # Changelog
 
 ## v0.5.9

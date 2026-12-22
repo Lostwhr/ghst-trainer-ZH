@@ -164,21 +164,21 @@ impl Group {
     /// The header the group's rows are listed under.
     pub fn label(self) -> &'static str {
         match self {
-            Group::Regular => "Regular (compacts, sedans, coupes)",
-            Group::SuvsAndPickups => "SUVs & pickups",
-            Group::Muscle => "Muscle",
-            Group::Sports => "Sports",
-            Group::Exotic => "Exotic (super)",
-            Group::Classics => "Classics",
-            Group::OffRoad => "Off-road",
-            Group::VansAndUtility => "Vans, buses & utility",
-            Group::TrucksAndIndustrial => "Trucks & industrial",
-            Group::Emergency => "Emergency",
-            Group::Military => "Military",
-            Group::Trailers => "Trailers",
-            Group::Trains => "Trains",
-            Group::Motorcycles => "Motorcycles",
-            Group::Bicycles => "Bicycles",
+            Group::Regular => "普通（小型车、轿车、双门轿跑）",
+            Group::SuvsAndPickups => "越野车与皮卡",
+            Group::Muscle => "肌肉车",
+            Group::Sports => "跑车",
+            Group::Exotic => "超跑",
+            Group::Classics => "经典车",
+            Group::OffRoad => "越野",
+            Group::VansAndUtility => "厢式车、巴士与工程车",
+            Group::TrucksAndIndustrial => "卡车与工业车辆",
+            Group::Emergency => "应急车辆",
+            Group::Military => "军用车辆",
+            Group::Trailers => "拖车",
+            Group::Trains => "列车",
+            Group::Motorcycles => "摩托车",
+            Group::Bicycles => "自行车",
         }
     }
 
@@ -210,7 +210,7 @@ impl Group {
 }
 
 /// The game class of `model` (any case), or `None` for a model the class table does not have (a model from
-/// `ghst-trainer-vehicles.txt` that is not in the catalog).
+/// `ghst-trainer-zh-vehicles.txt` that is not in the catalog).
 pub fn game_class(model: &str) -> Option<Game> {
     GAME_CLASS
         .iter()

@@ -1,4 +1,4 @@
-//! `ghst-trainer.ini` beside the DLL: the menu's saved settings and what Give loadout uses (VIper's `[mod]` settings
+//! `ghst-trainer-zh.ini` beside the DLL: the menu's saved settings and what Give loadout uses (VIper's `[mod]` settings
 //! `weapons` and `ammo`). Every line is optional; what does not read is left at its default and said in the log.
 //!
 //! v0.5.3 (acedeeno): the action hotkeys are gone (Vodka uses F5-F10 itself). An old file's `[keys]` lines and its
@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::catalog::WEAPONS;
 
 /// The file's name, beside the DLL.
-pub const FILE_NAME: &str = "ghst-trainer.ini";
+pub const FILE_NAME: &str = "ghst-trainer-zh.ini";
 
 /// VIper's default ammo with a weapon.
 pub const DEFAULT_AMMO: u32 = 250;
@@ -123,7 +123,7 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
-            notes.push(format!("{at}: not `name = value`"));
+            notes.push(format!("{at}：不是 `名称 = 值` 的形式"));
             continue;
         };
         let (key, value) = (key.trim().to_ascii_lowercase(), value.trim());
@@ -135,7 +135,7 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
                 for part in value.split(',').filter(|p| !p.trim().is_empty()) {
                     match weapon(part) {
                         Some(hash) => list.push(hash),
-                        None => notes.push(format!("{at}: {:?} is not a weapon", part.trim())),
+                        None => notes.push(format!("{at}：{:?} 不是武器", part.trim())),
                     }
                 }
                 if !list.is_empty() {
@@ -144,7 +144,7 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             }
             ("trainer", "ammo") => match value.parse::<u32>() {
                 Ok(ammo) => config.ammo = ammo.min(9999),
-                Err(_) => notes.push(format!("{at}: ammo {value:?} is not a number")),
+                Err(_) => notes.push(format!("{at}：弹药 {value:?} 不是数字")),
             },
             ("trainer", "weapon_pickups") => config.ignored_menu_keys = true,
             ("trainer", "spawn_mode") => config.ignored_menu_keys = true,
@@ -162,7 +162,7 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
                     config.nos_key = v.as_bytes()[0].to_ascii_uppercase()
                 }
                 _ => notes.push(format!(
-                    "{at}: nos_key {value:?} is not shift, ctrl, alt, caps or a letter"
+                    "{at}：nos_key {value:?} 不是 shift、ctrl、alt、caps 或某个字母"
                 )),
             },
             ("trainer", "auto_repair") => match parse_bool(value) {
@@ -171,19 +171,19 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             },
             ("risky", "money") => match parse_bool(value) {
                 Some(on) => config.money = on,
-                None => notes.push(format!("{at}: money {value:?} is not on or off")),
+                None => notes.push(format!("{at}：money {value:?} 不是 on 或 off")),
             },
             ("trainer", "companion") => match parse_model_hash(value) {
                 Some(h) => config.companion = h,
                 None => notes.push(format!(
-                    "{at}: companion {value:?} is not a model hash or ped name"
+                    "{at}：companion {value:?} 不是模型哈希或人物名"
                 )),
             },
             ("trainer", "prop") => match parse_model_hash(value) {
                 Some(h) => config.prop = h,
-                None => notes.push(format!("{at}: prop {value:?} is not a model hash")),
+                None => notes.push(format!("{at}：prop {value:?} 不是模型哈希")),
             },
-            _ => notes.push(format!("{at}: [{section}] {key} is not a setting")),
+            _ => notes.push(format!("{at}：[{section}] {key} 不是设置项")),
         }
     }
     (config, notes)
@@ -191,8 +191,8 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
 
 fn parse_bool(value: &str) -> Option<bool> {
     match value.to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" => Some(true),
-        "0" | "false" | "no" | "off" => Some(false),
+        "1" | "true" | "yes" | "开" => Some(true),
+        "0" | "false" | "no" | "关" => Some(false),
         _ => None,
     }
 }
@@ -250,7 +250,7 @@ pub fn set_ghost_preview(on: bool) {
     GHOST_PREVIEW.store(on, Ordering::Relaxed);
 }
 
-/// Sets Auto repair and writes `auto_repair = yes|no` into `ghst-trainer.ini`.
+/// Sets Auto repair and writes `auto_repair = yes|no` into `ghst-trainer-zh.ini`.
 pub fn set_auto_repair(on: bool) -> Result<(), String> {
     write_setting("auto_repair", if on { "yes" } else { "no" })
 }
@@ -277,7 +277,7 @@ pub fn set_weapon_pickups(on: bool) {
 pub(crate) fn write_setting(key: &str, value: &str) -> Result<(), String> {
     let path = INI_PATH
         .get()
-        .ok_or("ghst-trainer.ini's path is not known yet")?;
+        .ok_or("还不知道 ghst-trainer-zh.ini 的路径")?;
     write_key(path, "trainer", key, value)
 }
 
@@ -286,7 +286,7 @@ fn write_key(path: &Path, section: &str, key: &str, value: &str) -> Result<(), S
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(format!("{} not written ({e})", path.display())),
+        Err(e) => return Err(format!("{} 没写成功（{e}）", path.display())),
     };
     let want = section.to_ascii_lowercase();
     let mut out = String::new();
@@ -332,7 +332,7 @@ fn write_key(path: &Path, section: &str, key: &str, value: &str) -> Result<(), S
         }
         out.push_str(&format!("{key} = {value}\n"));
     }
-    std::fs::write(path, out).map_err(|e| format!("{} not written ({e})", path.display()))
+    std::fs::write(path, out).map_err(|e| format!("{} 没写成功（{e}）", path.display()))
 }
 
 #[cfg(test)]
@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn the_example_file_reads_as_the_defaults() {
-        let (c, notes) = parse(include_str!("../../../ghst-trainer.example.ini"));
+        let (c, notes) = parse(include_str!("../../../ghst-trainer-zh.example.ini"));
         assert!(notes.is_empty(), "{notes:?}");
         assert_eq!(
             c,
@@ -405,7 +405,7 @@ mod tests {
         assert_eq!(notes.len(), 1);
         let dir = std::env::temp_dir().join(format!("ghst-autorepair-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("ghst-trainer.ini");
+        let path = dir.join("ghst-trainer-zh.ini");
         write_key(&path, "trainer", "auto_repair", "no").unwrap();
         assert!(
             !parse(&std::fs::read_to_string(&path).unwrap())
@@ -455,7 +455,7 @@ mod tests {
     fn write_key_updates_one_line_and_keeps_the_others() {
         let dir = std::env::temp_dir().join(format!("ghst-ini-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        let path = dir.join("ghst-trainer.ini");
+        let path = dir.join("ghst-trainer-zh.ini");
         std::fs::write(
             &path,
             "[trainer]\nvehicle = sanchez\nammo = 250\n# keep me\n",

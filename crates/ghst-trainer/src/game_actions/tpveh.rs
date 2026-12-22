@@ -33,15 +33,15 @@ struct ScriptVec {
 /// Why the vehicle can't be teleported, from what kind of vehicle it is and whether the player drives it.
 pub fn refusal(class: Option<Class>, train: bool, driving: bool) -> Option<&'static str> {
     if !driving {
-        return Some("you are not driving a vehicle (get in the driver's seat of a car, bike or truck)");
+        return Some("你没有在驾驶载具（请坐进汽车、摩托或卡车的驾驶位）");
     }
     if train {
-        return Some("you are in a train, and trains stay on their tracks");
+        return Some("你在列车里，列车只能沿轨道行驶");
     }
     match class {
-        Some(Class::Boat) => Some("you are in a boat; only land vehicles (cars, bikes, trucks) are teleported"),
+        Some(Class::Boat) => Some("你在船上；只有地面载具（汽车、摩托、卡车）会传送"),
         Some(Class::Aircraft { .. }) => {
-            Some("you are in an aircraft; only land vehicles (cars, bikes, trucks) are teleported")
+            Some("你在飞机里；只有地面载具（汽车、摩托、卡车）会传送")
         }
         _ => None,
     }
@@ -71,7 +71,7 @@ impl Game {
         unsafe {
             let veh = self
                 .my_vehicle_ptr()
-                .map_err(|_| "tpveh: not teleported: you are not in a vehicle".to_owned())?;
+                .map_err(|_| "tpveh: 未传送：你不在载具里".to_owned())?;
             let vref = self
                 .script_ref(veh)
                 .map_err(|w| format!("tpveh: not teleported: {w}"))?;
@@ -100,7 +100,7 @@ impl Game {
             }
             let ([x, y], from) = self
                 .waypoint()
-                .map_err(|w| format!("tpveh: not teleported: no waypoint ({w}). Put one on the map first."))?;
+                .map_err(|w| format!("tpveh: 未传送：没有导航点（{w}）。请先在地图上标一个。"))?;
             let mut node = ScriptVec::default();
             let mut heading = 0.0f32;
             let w = v3([x, y, 0.0]);
@@ -124,7 +124,7 @@ impl Game {
             ));
             if !ok {
                 return Err(
-                    "tpveh: not teleported: no road node was found near the waypoint (safer than dropping the vehicle on unknown ground there)."
+                    "tpveh: 未传送：导航点附近找不到道路节点（比把车丢在未知地形上更安全）。"
                         .into(),
                 );
             }
@@ -147,9 +147,9 @@ impl Game {
                 at[0],
                 at[1],
                 at[2],
-                if turned { "" } else { " (heading not set)" },
-                if grounded { "" } else { " (not set)" },
-                if stopped { "" } else { " (not set)" },
+                if turned { "" } else { "（未设置朝向）" },
+                if grounded { "" } else { "（未设置）" },
+                if stopped { "" } else { "（未设置）" },
             );
             crate::log::line(&line);
             Ok(line)
@@ -169,14 +169,14 @@ mod tests {
     #[test]
     fn only_a_driven_land_vehicle_is_teleported() {
         assert_eq!(refusal(Some(Class::Land), false, true), None);
-        assert!(refusal(Some(Class::Land), false, false).unwrap().contains("not driving"));
-        assert!(refusal(Some(Class::Boat), false, true).unwrap().contains("boat"));
+        assert!(refusal(Some(Class::Land), false, false).unwrap().contains("没有在驾驶"));
+        assert!(refusal(Some(Class::Boat), false, true).unwrap().contains("船上"));
         assert!(
             refusal(Some(Class::Aircraft { floats: true }), false, true)
                 .unwrap()
-                .contains("aircraft")
+                .contains("飞机")
         );
-        assert!(refusal(Some(Class::Land), true, true).unwrap().contains("train"));
+        assert!(refusal(Some(Class::Land), true, true).unwrap().contains("列车"));
     }
 
     #[test]

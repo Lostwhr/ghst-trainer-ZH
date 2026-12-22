@@ -68,7 +68,7 @@ impl Game {
                 .ok_or("super::PLAYER_PED_ID was not found")?;
             let p = [r[0], r[1]];
             if p == [0, 0] {
-                return Err("there is no player".into());
+                return Err("游戏里还没有玩家".into());
             }
             let before = self.heat_records(p);
             if let Some(id) = self

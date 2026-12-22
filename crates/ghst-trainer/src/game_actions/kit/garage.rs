@@ -255,10 +255,10 @@ impl Game {
             ));
         }
         let line = format!(
-            "My cars: {} found{}; listed in ghst-trainer.log (garage: lines).",
+            "我的车：找到 {} 辆{}；明细已写入 ghst-trainer-zh.log（garage: 行）。",
             cars.len(),
             if unknown > 0 {
-                format!(", {unknown} of a model GHST's list lacks")
+                format!("，其中 {unknown} 辆的型号不在 GHST 列表中")
             } else {
                 String::new()
             }
@@ -280,7 +280,7 @@ impl Game {
             return Err("no car of yours was found in your garage".into());
         }
         cars.truncate(RING_CAP);
-        let ped = self.ped().ok_or("there is no player")?;
+        let ped = self.ped().ok_or("游戏里还没有玩家")?;
         let me = self.position_of(ped).ok_or("your position did not read")?;
         let facing = self.heading_of(ped).unwrap_or(0.0).to_degrees();
         let places = ring_places([me[0], me[1]], facing, cars.len())
@@ -505,9 +505,9 @@ impl Game {
             }
         }
         let line = format!(
-            "Cleared {gone} of your spawned cars{}.",
+            "已清除你生成的 {gone} 辆车{}。",
             if kept > 0 {
-                " (the one you're in stays)"
+                "（你当前所在的车保留）"
             } else {
                 ""
             }
@@ -519,18 +519,18 @@ impl Game {
 
 /// What the footer says when the ring is done.
 pub fn ring_summary(asked: usize, put: usize, linked: usize, missed: &[&str]) -> String {
-    let mut line = format!("My cars: {put} of {asked} brought around you");
+    let mut line = format!("我的车：已在你周围生成 {put} / {asked} 辆");
     if put > 0 {
         line += &if linked == put {
-            ", each linked to its garage record".to_owned()
+            "，均已关联到各自的车库记录".to_owned()
         } else {
-            format!("; {linked} linked to their garage record, the rest are the same models")
+            format!("；其中 {linked} 辆关联到了车库记录，其余为同型号车辆")
         };
     }
     if !missed.is_empty() {
-        line += &format!("; not made: {}", missed.join(", "));
+        line += &format!("；未生成：{}", missed.join(", "));
     }
-    line + "."
+    line + "。"
 }
 
 #[cfg(test)]
@@ -614,11 +614,11 @@ mod tests {
     fn the_summary_says_how_many_came_and_how_many_are_yours() {
         assert_eq!(
             ring_summary(3, 3, 3, &[]),
-            "My cars: 3 of 3 brought around you, each linked to its garage record."
+            "我的车：已在你周围生成 3 / 3 辆，均已关联到各自的车库记录。"
         );
         assert_eq!(
             ring_summary(3, 2, 0, &["Banshee"]),
-            "My cars: 2 of 3 brought around you; 0 linked to their garage record, the rest are the same models; not made: Banshee."
+            "我的车：已在你周围生成 2 / 3 辆；其中 0 辆关联到了车库记录，其余为同型号车辆；未生成：Banshee。"
         );
     }
     #[test]

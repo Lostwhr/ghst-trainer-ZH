@@ -1,6 +1,6 @@
 [package]
-name = "ghst-trainer"
-description = "GHST Trainer: a VIper-style trainer menu as a drop-in mod DLL for VIctory-NVIDIA's mods folder."
+name = "ghst-trainer-zh"
+description = "GHST Trainer 中文版：VIper 风格的修改器菜单，作为可直接放进 VIctory-NVIDIA mods 目录的 mod DLL。"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

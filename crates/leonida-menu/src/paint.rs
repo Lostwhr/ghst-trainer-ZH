@@ -435,9 +435,9 @@ impl Canvas {
             }
             first = false;
             if shadow {
-                self.blit_glyph(g, pen, y + 1, T.shadow, clip);
+                self.blit_glyph(&g, pen, y + 1, T.shadow, clip);
             }
-            self.blit_glyph(g, pen, y, colour, clip);
+            self.blit_glyph(&g, pen, y, colour, clip);
             pen += g.advance;
         }
     }
@@ -888,7 +888,7 @@ fn draw_chrome(
     }
 
     // Status chip.
-    let status = if view.ready { "Ready" } else { "Starting" };
+    let status = if view.ready { "就绪" } else { "启动中" };
     let col = if view.ready {
         T.ecto
     } else {
@@ -1004,16 +1004,16 @@ fn draw_chrome(
 
 fn tab_icon(name: &str) -> &'static str {
     match name {
-        "Player" => "player",
-        "Character" => "character",
-        "Weapons" => "weapons",
-        "Vehicles" => "vehicles",
-        "Motorbikes" => "motorbikes",
-        "Boats" => "boats",
-        "Aircraft" => "aircraft",
-        "Teleport" => "teleport",
-        "World" => "world",
-        "Settings" => "settings",
+        "玩家" => "player",
+        "角色" => "character",
+        "武器" => "weapons",
+        "载具" => "vehicles",
+        "摩托车" => "motorbikes",
+        "船只" => "boats",
+        "飞机" => "aircraft",
+        "传送" => "teleport",
+        "世界" => "world",
+        "设置" => "settings",
         _ => "player",
     }
 }
@@ -1096,7 +1096,7 @@ fn icon(c: &mut Canvas, name: &str, cx: f32, cy: f32, col: Colour, s: f32) {
             bust(c, cx + 4.0 * s, cy, 0.8 * s, fade(col, 0.65), true, 1.4 * s);
             bust(c, cx - 3.0 * s, cy + 1.0 * s, 0.85 * s, col, false, 0.0);
         }
-        "weapons" => {
+        "武器" => {
             c.rrect_fill(cx - 11.0 * s, cy - 7.0 * s, 22.0 * s, 6.5 * s, 2.0 * s, col);
             c.rrect_fill(cx - 10.0 * s, cy - 2.0 * s, 7.0 * s, 12.0 * s, 1.8 * s, col);
             c.rrect_outline(
@@ -1251,7 +1251,7 @@ fn draw_search(
     let tx = (fx + f(40.0)).round() as i32;
     let ty = (fy + f(23.0)).round() as i32;
     if sv.query.is_empty() {
-        let hint = format!("Type to search {} {}", sv.total, sv.noun);
+        let hint = format!("输入以搜索 {} 个{}", sv.total, sv.noun);
         c.text(
             &fonts.body,
             tx + f(4.0).round() as i32,
@@ -1315,11 +1315,11 @@ fn draw_empty(
     // x-shaped eyes: overdraw the default eyes by painting after, using a slightly larger ghost then...
     // The ghost helper already draws eyes in ink-bot; fade mist body is enough.
     let q = view.search.as_ref().map(|s| s.query.as_str()).unwrap_or("");
-    let noun = view.search.as_ref().map(|s| s.noun).unwrap_or("models");
+    let noun = view.search.as_ref().map(|s| s.noun).unwrap_or("载具");
     let noun = noun.trim_end_matches('s');
     let title = {
         let inner = trunc(&fonts.body, q, f(200.0) as i32);
-        format!("No {noun} matches \"{inner}\"")
+        format!("没有匹配“{inner}”的{noun}")
     };
     let tw = fonts.body.measure(&title);
     c.text(
@@ -1332,7 +1332,7 @@ fn draw_empty(
         None,
         0,
     );
-    let sub = "Check the spelling, or clear the search.";
+    let sub = "检查拼写，或清除搜索。";
     let sw = fonts.help.measure(sub);
     c.text(
         &fonts.help,
@@ -1344,7 +1344,7 @@ fn draw_empty(
         None,
         0,
     );
-    let chip = "Clear search";
+    let chip = "清除搜索";
     let cw = fonts.bold.measure(chip) as f32 + f(28.0);
     c.rrect_outline(
         cx - cw / 2.0,
@@ -2034,57 +2034,57 @@ fn draw_hints(
         match kind {
             HintMode::Search => {
                 x = keycap(c, fonts, x, cy, "A-Z", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Type", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "输入", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "", Some('u'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('d'), s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "移动", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Enter", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "选择", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Erase", s);
+                label_hint(c, fonts, x, cy, "删除", s);
             }
             HintMode::Slider => {
                 x = keycap(c, fonts, x, cy, "", Some('l'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('r'), s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Adjust", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "调整", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Tab", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "页签", s);
             }
             HintMode::List => {
                 x = keycap(c, fonts, x, cy, "", Some('u'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('d'), s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "移动", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Enter", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "选择", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Tab", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "页签", s);
             }
         }
     } else {
         match kind {
             HintMode::Slider => {
                 x = dpad(c, x, cy, true, s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Adjust", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "调整", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'B', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = pill(c, fonts, x, cy, "LB", s) + f(3.0);
                 x = pill(c, fonts, x, cy, "RB", s) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "页签", s);
             }
             _ => {
                 x = dpad(c, x, cy, false, s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "移动", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'A', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "选择", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'B', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = pill(c, fonts, x, cy, "LB", s) + f(3.0);
                 x = pill(c, fonts, x, cy, "RB", s) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "页签", s);
             }
         }
     }
@@ -2380,12 +2380,12 @@ mod tests {
 
     fn view() -> View {
         View {
-            caption: "Player".into(),
+            caption: "玩家".into(),
             crumb: None,
             counter: "2 / 16".into(),
             rows: vec![
                 Row {
-                    label: "Heal".into(),
+                    label: "治疗".into(),
                     right: Right::Nothing,
                     enabled: true,
                     group_header: false,
@@ -2394,7 +2394,7 @@ mod tests {
                     badge: Default::default(),
                 },
                 Row {
-                    label: "God mode".into(),
+                    label: "无敌".into(),
                     right: Right::Toggle(true),
                     enabled: true,
                     group_header: false,
@@ -2403,7 +2403,7 @@ mod tests {
                     badge: Default::default(),
                 },
                 Row {
-                    label: "Wanted level".into(),
+                    label: "通缉等级".into(),
                     right: Right::Slider {
                         frac: 0.4,
                         ticks: 5,
@@ -2428,15 +2428,15 @@ mod tests {
             scroll: 0,
             search: None,
             tabs: [
-                "Player",
-                "Character",
-                "Weapons",
-                "Vehicles",
-                "Boats",
-                "Aircraft",
-                "Teleport",
-                "World",
-                "Settings",
+                "玩家",
+                "角色",
+                "武器",
+                "载具",
+                "船只",
+                "飞机",
+                "传送",
+                "世界",
+                "设置",
             ]
             .into_iter()
             .map(|name| crate::model::TabView {

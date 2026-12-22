@@ -4,7 +4,7 @@
 //! The other lead is the partner the game keeps (`GET_PARTNER_CHARACTER_HASH` ->
 //! `VI_GET_PERSISTENT_CHARACTER` -> `_GET_PERSCHAR_PED_INDEX`). "Play as" a model makes a ped of it beside
 //! you and takes that over; "Play as nearest person" takes over the closest living human within 10 m who is
-//! not a story character. The ped you were is kept, so "Yourself" takes it back (and removes a ped GHST made
+//! not a story character. The ped you were is kept, so "本人" takes it back (and removes a ped GHST made
 //! for you to play as). GHST's old Character path, `SET_PLAYER_MODEL`, is not used any more.
 //!
 //! Re-implemented from the natives and their NativeDB signatures; no worldsmith code is copied. Natives take
@@ -80,7 +80,7 @@ pub enum Swap {
 struct Taken {
     own: [u64; 2],
     made: Option<[u64; 2]>,
-    /// The model of the ped you play as now (for the menu's "Current" chip).
+    /// The model of the ped you play as now (for the menu's "当前" chip).
     model: u64,
 }
 
@@ -183,11 +183,11 @@ fn name_of(hash: u64) -> String {
 /// The partner is named by its character hash (the low 32 bits of the lead's model hash).
 fn lead_name(hash: u32) -> &'static str {
     if hash == peds::JASON as u32 {
-        "Jason"
+        "杰森"
     } else if hash == peds::LUCIA as u32 {
-        "Lucia"
+        "露西亚"
     } else {
-        "your partner"
+        "你的搭档"
     }
 }
 
@@ -224,7 +224,7 @@ impl Game {
         // SAFETY: forwarded; super::PLAYER_PED_ID takes nothing.
         let me = unsafe { self.native(super::PLAYER_PED_ID, &[]) }?;
         if me[0] == 0 && me[1] == 0 {
-            return Err("there is no player".into());
+            return Err("游戏里还没有玩家".into());
         }
         Ok([me[0], me[1]])
     }
@@ -242,7 +242,7 @@ impl Game {
             )
         };
         if out == [0, 0] {
-            return Err("the game made no script reference for that ped".into());
+            return Err("游戏没有为那个人物生成脚本引用".into());
         }
         Ok(out)
     }
@@ -257,15 +257,15 @@ impl Game {
             if self.yes_of(IS_PLAYER_SWITCH_IN_PROGRESS, &[])
                 || self.yes_of(CHARACTER_IS_SWITCHING, &[])
             {
-                Some("a character switch is already going on.".into())
+                Some("正在进行角色切换。".into())
             } else if self.yes_of(IS_SCREEN_FADED_OUT, &[]) || self.yes_of(IS_CUTSCENE_PLAYING, &[])
             {
                 Some(
-                    "not during a cutscene (the screen is faded out or a cutscene is playing)."
+                    "过场动画期间不可用（画面淡出或正在播放过场）。"
                         .into(),
                 )
             } else if self.yes_of(IS_PED_IN_ANY_VEHICLE, &[me[0], me[1], 0, 0, 0]) {
-                Some("get out of the vehicle first.".into())
+                Some("请先下车。".into())
             } else {
                 None
             }
@@ -301,7 +301,7 @@ impl Game {
         let _ = unsafe { self.native(CHANGE_PLAYER_TO_PED, &[player, p[0], p[1], 0, 0, 0]) };
         // SAFETY: forwarded.
         let done = unsafe { self.opt_native(super::PLAYER_PED_ID, &[]) }.is_some_and(|r| [r[0], r[1]] == p);
-        log(&format!("update {frame}: swap: CHANGE_PLAYER_TO_PED from {me:x?} to {p:x?}: you are {}", if done { "them now" } else { "still yourself" }));
+        log(&format!("update {frame}: swap: CHANGE_PLAYER_TO_PED from {me:x?} to {p:x?}: you are {}", if done { "现在是对方" } else { "仍然是你自己" }));
         if done {
             // SAFETY: forwarded.
             let (from_story, to_lead) = unsafe { (self.character_of(me) != 0, is_lead_hash(self.character_of(p))) };
@@ -477,7 +477,7 @@ impl Game {
                 "update {frame}: swap: settling: you are {now:x?}, expected {:x?}; you were {:x?}; god mode {}",
                 st.to,
                 st.from,
-                if god { "on" } else { "off" }
+                if god { "开" } else { "关" }
             ));
             let to = st.to;
             self.step(frame, "new ped invincible as god mode says", N::SET_ENTITY_INVINCIBLE, &[to[0], to[1], u64::from(god)]);
@@ -555,7 +555,7 @@ impl Game {
     }
 }
 
-/// The record after taking over `now` from `me`, the made ped to remove, and the menu's "Current" model.
+/// The record after taking over `now` from `me`, the made ped to remove, and the menu's "当前" model.
 fn after_takeover(
     before: Option<Taken>,
     me: [u64; 2],
@@ -655,7 +655,7 @@ impl Game {
         let mine = self.local_ped()?;
         let at = self
             .position_of(mine)
-            .ok_or("the player's position did not read")?;
+            .ok_or("读不到玩家的位置")?;
         let mut near: Vec<(f32, usize)> = self
             .pool_live(Engine::PedPool)?
             .into_iter()
@@ -723,7 +723,7 @@ impl Game {
         unsafe { self.keep_swap(frame) }?;
         if pending().is_some() {
             Ok(format!(
-                "character: requesting {} (waiting for the model to load)",
+                "人物：正在请求 {}（等待模型加载）",
                 name_of(hash)
             ))
         } else {
@@ -878,9 +878,9 @@ mod tests {
         assert_eq!(GET_PARTNER_CHARACTER_HASH, 0xD619_914E_19AA_62DD);
         assert_eq!(VI_GET_PERSISTENT_CHARACTER, 0xCFF4_391A_EED2_20A9);
         assert_eq!(GET_PERSCHAR_PED_INDEX, 0x9351_E011_CE38_F58E);
-        assert_eq!(lead_name(peds::JASON as u32), "Jason");
-        assert_eq!(lead_name(peds::LUCIA as u32), "Lucia");
-        assert_eq!(lead_name(7), "your partner");
+        assert_eq!(lead_name(peds::JASON as u32), "杰森");
+        assert_eq!(lead_name(peds::LUCIA as u32), "露西亚");
+        assert_eq!(lead_name(7), "你的搭档");
     }
 
     const ME: [u64; 2] = [1, 10];

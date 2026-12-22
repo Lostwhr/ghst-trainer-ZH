@@ -1,483 +1,403 @@
-# GHST Trainer
+# GHST Trainer 中文版（ghst-trainer-ZH）
 
-A trainer menu as a drop-in mod DLL for [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA),
-on an F4 menu with Pixel's Afterimage look (an ink-glass panel, ecto and sodium accents, no purple). You don't patch
-VIctory: VIctory loads every DLL in its mods folder before the game starts.
+[VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) 上运行的一款 GTA VI 修改器菜单，以即插即用的 mod DLL
+形式加载：它把 [VIper](https://github.com/viper-community/viper) 修改器的菜单内容（页面、行、热键）搬到
+[Mandy](https://github.com/ProjectLeonida/mandy) 的 F4 菜单上，外观沿用 Pixel 的 Afterimage 风格（水墨玻璃面板、
+荧绿与钠黄点缀，没有紫色）。你不需要给 VIctory 打补丁：VIctory 会在游戏启动前加载 mods 目录里的每个 DLL。
 
-Single player only. It doesn't contain or download any game files, and it doesn't go online.
+仅限单机。它不包含也不下载任何游戏文件，不会联网。
 
-Repository: <https://github.com/yrndeen/ghst-trainer> (formerly `yrndeen/leonida-trainer`; the old URL redirects).
+- 上游原项目：<https://github.com/ghstace/ghst-trainer>（原名 `yrndeen/ghst-trainer`，更早叫 `yrndeen/leonida-trainer`，旧地址会跳转）
+- 本汉化仓库：<https://github.com/Lostwhr/ghst-trainer-ZH>（上游的 fork 分支，仓库名加 `-ZH` 后缀）
 
-## Install
+## 关于这个汉化版
 
-1. Get `ghst-trainer.dll` from the latest [release](https://github.com/yrndeen/ghst-trainer/releases/latest) (or the
-   `ghst-trainer` artifact of the latest [build](https://github.com/yrndeen/ghst-trainer/actions/workflows/build.yml)).
-2. Copy it to `%LOCALAPPDATA%\victory\mods` (paste that into Explorer's address bar; create the `mods` folder if
-   it isn't there). If you set `VICTORY_HOME`, use `%VICTORY_HOME%\mods` instead.
-   **If you had `leonida-trainer.dll` there, delete it**: two trainers would both hook the game.
-3. Optional: copy `ghst-trainer.example.ini` beside it as `ghst-trainer.ini` to change the loadout,
-   the Spawn mode, Ghost preview and the NOS key.
-4. Start the game through VIctory as usual. VIctory's console should say `Mod ghst-trainer loaded (...)`.
+这是上游 **v0.5.9** 的简体中文版本，由个人维护，**不是官方仓库**，也不会向上游提交任何代码。
+本仓库是上游的 **fork 分支**（GitHub 页面显示 fork 关系），只承载简体中文本地化：上游出新版本时
+手动同步过来，重新翻译新增文案后再发布，不向上游发 PR。
 
-**Money (ONLINE/RISKY)**, from v0.5.0, is a list of preset buttons: **+$10,000, +$20,000, +$30,000, +$40,000,
-+$100,000, +$200,000, +$500,000, +$1,000,000**. Pressing one adds that amount right away through the game's own
-inventory reward. **Back up your save first.** If the new total would go over the game's $20,000 wallet limit, GHST
-first lifts the limit (to $2,147,483,647) with the same safe write as v0.4.9's No wallet limit, which only touches
-the entry when it holds $20,000 or the raised value. **Wallet & bank status** shows your cash, stash, bank and
-total (read-only). The Amount picker, Add money, Set cash past $20,000 and the No wallet limit toggle are gone
-from the page.
+- 菜单里的所有界面文字（页签、行名、帮助说明、底栏提示、置灰原因、设置项、初始化进度提示、日志里的解析错误）都已译为简体中文。
+- **载具、武器、人物的专有名词保留英文原名**，方便和攻略、视频、NativeDB 对照。
+- 配置文件键名、环境变量名、目录名、内部接口**一律未改动**，原来的 `ghst-trainer.ini` 格式与键名完全兼容，旧配置文件可以直接改个文件名继续用。
+- 日志的排查行（`init:`、`spawn:`、`money gate:`、`update {frame}:` 等前缀）沿用上游英文原文，方便对照上游文档和搜索；界面上看到的提示、置灰原因和动作结果都已汉化（这些文字同时也会写进日志，所以日志里会中英混排）。
+- **支持 Larp**：除 VIctory-NVIDIA 与 Darner 外，本版也能被 [Larp](https://github.com/gamingwithhomie/larp) 及其衍生加载器（含 Vodka）的原生 mod 加载器加载，认得它映射的 `larp-image-*.dll`。安装位置与注意事项见下面的「配合 Larp 使用」。
+- **支持 PS5 手柄直连**：DualSense / DualSense Edge 用 USB 或蓝牙直连即可操作菜单，无需 DS4Windows 或 Steam Input 映射。见「菜单按键」。
+- **自 v0.5.3 起没有动作热键**：F5–F12 及其 Shift 组合全部让给其他 mod（Vodka 占用 F5–F10），所有动作都在菜单行里。旧 ini 的 `[keys]` 行会被安静忽略。
+- 为了能和原版同时存在、互不冲突，文件名都加了 `-zh` 后缀：
 
-Money is **on by default** since v0.5.0: with no `ghst-trainer.ini`, or with no `money` key in it, it is on. Only
-`money = no` under `[risky]` turns it off (then the rows say so). `ghst-trainer.ini` in the repo has `money = yes`.
-Read "Known risks" first. Every step is in `ghst-trainer.log` (`money:` lines, with the balance before).
+| 原版 | 本中文版 |
+|---|---|
+| `ghst-trainer.dll` | `ghst-trainer-zh.dll` |
+| `ghst-trainer.ini` | `ghst-trainer-zh.ini` |
+| `ghst-trainer.log` | `ghst-trainer-zh.log` |
+| `ghst-trainer-vehicles.txt` | `ghst-trainer-zh-vehicles.txt` |
+| `ghst-trainer.example.ini` | `ghst-trainer-zh.example.ini` |
 
-### Using GHST with Darner
+> **不要同时装原版和中文版**：两个修改器都会挂钩同一处游戏代码、每帧争抢同一批状态。要换回原版，先删掉中文版的文件。
 
-[Darner](https://codeberg.org/TrustNo1-Coder/Darner) is VIctory's renamed successor, and it loads mods the same way. From v0.4.1, GHST
-recognises Darner's copy of the game (`darner-image-*.dll`) as well as VIctory's (`victory-image-*.dll`).
+## 安装
 
-1. Put `ghst-trainer.dll` in `%LOCALAPPDATA%\darner\mods`, or `%DARNER_HOME%\mods` if you set `DARNER_HOME`.
-   Create the `mods` folder if it isn't there. If Darner moved an old `%LOCALAPPDATA%\victory` folder, that old
-   path is now a link to the same folder.
-2. The ini is optional. If you want one, `ghst-trainer.ini` goes beside the DLL, in the same `mods` folder, and
-   so does `ghst-trainer.log`.
-3. Start the game with Darner. Its console should say `Mod ghst-trainer loaded (...)`. The log's first line names
-   the host program and the loader, and the `init:` lines say `mapped by Darner`.
+1. 从[最新 Release](https://github.com/Lostwhr/ghst-trainer-ZH/releases/latest)（或最近一次
+   [构建](https://github.com/Lostwhr/ghst-trainer-ZH/actions/workflows/build.yml)的 `ghst-trainer-zh` 产物）下载
+   `ghst-trainer-zh.dll`。
+2. 放进 `%LOCALAPPDATA%\victory\mods`（把这串路径粘到资源管理器地址栏；如果没有 `mods` 文件夹就自己建一个）。
+   如果你设过 `VICTORY_HOME`，改用 `%VICTORY_HOME%\mods`。
+   **如果那里还放着 `leonida-trainer.dll` 或 `ghst-trainer.dll`，请删掉**：多个修改器会同时挂钩游戏。
+3. 可选：把 `ghst-trainer-zh.example.ini` 复制成同目录下的 `ghst-trainer-zh.ini`，用来设置「发放整套装备」的武器与弹药、NOS 键，以及 `[risky]` 下的金钱功能开关。
+4. 照常用 VIctory 启动游戏。VIctory 的控制台应当显示 `Mod ghst-trainer-zh loaded (...)`。
 
-Checked against Darner v2026.12.01.02's source code, but GHST v0.4.1 has **not been tried in the game under Darner** yet. If a row says `Not yet (step N of 4, ...)`, send
-`ghst-trainer.log` with it: the step shows how far GHST got.
+**金钱功能默认关闭**，只有在 `ghst-trainer-zh.ini` 的 `[risky]` 段加上 `money = yes`（文件放在 DLL 旁边）才会启用。
+示例配置 `ghst-trainer-zh.example.ini` 随发布包附带：复制成 `ghst-trainer-zh.ini` 再改那一行。请先读「已知风险」。
+游戏对随身现金的上限是 **$20,000**；GHST 只加到上限为止，已经到上限时会直接告诉你。
 
-### Using GHST with LARP (CNF), through Americas Launcher or on its own
+**突破 $20,000 现金上限（高风险）**，自 v0.4.4 起是「玩家 > 金钱」下的第二行。**请先备份存档。** 它直接改写现金数值本身
+（KillianG 的做法），并加上你选的金额，最多加到 $2,000,000。游戏可能把数值改回去、在购买时拒绝、或者不存档：
+这点还没有在游戏里验证过。GHST 会在写入 5 秒后重新读一次现金，并告诉你有没有保住。同一个 `money = yes` 开关控制；
+只有杰森或露西亚可用。
 
-The community LARP builds (LarpCity, github.com/larpcity/larp, v1.2.3 and v1.2.4) load every `.dll` and `.asi` in
-three folders at start (`apps/larp/src/mods.rs`, `load_mods`):
+### 配合 Darner 使用
 
-- `<Larp folder>\mods`, the folder with `series-x.cmd` and `bin\larp.exe` in it;
-- `<Larp folder>\bin\mods`;
-- `%LOCALAPPDATA%\larp\mods`.
+[Darner](https://codeberg.org/TrustNo1-Coder/Darner) 是 VIctory 改名后的后继项目，加载 mod 的方式一样。从 v0.4.1 起，
+GHST 既能认出 Darner 加载的游戏副本（`darner-image-*.dll`），也能认出 VIctory 的（`victory-image-*.dll`）。
 
-They do **not** read `%LOCALAPPDATA%\darner\mods` or `%LOCALAPPDATA%\victory\mods`.
+1. 把 `ghst-trainer-zh.dll` 放进 `%LOCALAPPDATA%\darner\mods`；如果你设过 `DARNER_HOME`，用 `%DARNER_HOME%\mods`。
+   没有 `mods` 文件夹就自己建。如果 Darner 迁移过旧的 `%LOCALAPPDATA%\victory` 目录，那个旧路径现在是指向同一目录的链接。
+2. ini 是可选的。需要的话，`ghst-trainer-zh.ini` 放在 DLL 旁边（同一个 `mods` 目录里），`ghst-trainer-zh.log` 也一样。
+3. 用 Darner 启动游戏。控制台应当显示 `Mod ghst-trainer-zh loaded (...)`。日志第一行会写明宿主程序和加载器，
+   `init:` 开头的行会写 `mapped by Darner`。
 
-Americas Launcher installs the community LARP into `%LOCALAPPDATA%\CNF-Larp-Community` (AMD: `%LOCALAPPDATA%\CNF-Larp-AMD`),
-and its Mods page has an "Open mods folder" button for each. The original CNF (git.gtahub.st/recklessfish/CNF-Larp,
-`%LOCALAPPDATA%\CNF-Larp`) has no mods loader in its source, and Americas Launcher says its mods do not work yet.
+已对照 Darner v2026.12.01.02 的源码核对过，但 GHST 在 Darner 下**尚未在实际游戏里跑过**。如果某一行显示
+`不可用（第 N/4 步，…）`，请把 `ghst-trainer-zh.log` 一起反馈：那个步骤说明了 GHST 走到哪一步。
 
-1. Put `ghst-trainer.dll` (and `ghst-trainer.ini` if you use one) in `<Larp folder>\mods`. With Americas Launcher's
-   community LARP that is `%LOCALAPPDATA%\CNF-Larp-Community\mods`. Remove any copy from the old Darner or VIctory
-   mods folder, so only one copy runs.
-2. Make sure `LARP_NO_MODS` is not set to `1`.
-3. Start the game. LARP's console output (Americas Launcher's CNF log, or `logs\larp-*.log`) should say
-   `Mod ghst-trainer loaded (...)`.
-4. `ghst-trainer.log` beside the DLL starts with `ghst-trainer <version> loaded from <folder> into larp.exe (LARP (CNF): ...)`.
-   From v0.4.9 GHST recognises LARP's copy of the game (`larp-image-*.dll`, in `<Larp folder>\cache\images` or
-   `%LOCALAPPDATA%\larp\cache\images`) the way it recognises Darner's and VIctory's, and the `init:` line that
-   finds it says `mapped by LARP`.
+### 配合 Larp 使用
 
-Not tried in the game under LARP yet.
+[Larp](https://github.com/gamingwithhomie/larp) 自带原生 mod 加载器（`apps/larp/src/mods.rs`，v1.1.7 核对），
+它把游戏本体映射成 `larp-image-<16 位十六进制哈希>.dll`（`crates/larp-loader/src/prepare.rs`），GHST 现在认得这个名字。
 
-#### Original CNF (`%LOCALAPPDATA%\CNF-Larp`): use the injector
+**放哪里**（v1.1.7 用到的三个目录，按顺序全部都会读，同名 DLL 只加载先找到的那一份）：
 
-The original CNF has no mods folder loader, so a DLL put in a `mods` folder there is not loaded. v0.4.9 adds an
-injector for it, `ghst-inject.cmd` with `ghst-inject.ps1`, made the way worldsmith by worldsmithh's Trainer VI
-loads there (`tools/cnf-larp-inject.cmd` / `.ps1`): it waits for `larp.exe`, then loads `ghst-trainer.dll` into
-that process with a remote thread calling `LoadLibraryW`. Re-implemented; no worldsmith code is copied.
+| 目录 | 说明 |
+|---|---|
+| `Larp\mods` | **推荐**。`bin\larp.exe` 上一级目录下的 `mods`；`3-Play-*.bat` 启动时会自动创建 |
+| `Larp\bin\mods` | `larp.exe` 所在目录下的 `mods` |
+| `%LOCALAPPDATA%\larp\mods` | 用户目录；没有就自己建 |
 
-1. Make a folder for GHST anywhere, for example `%LOCALAPPDATA%\CNF-Larp\ghst\`, and put `ghst-trainer.dll`,
-   `ghst-inject.cmd`, `ghst-inject.ps1` (and `ghst-trainer.ini` if you use one) in it.
-2. Start the game through Americas Launcher as usual.
-3. Double-click `ghst-inject.cmd`. It says `GHST: waiting for larp.exe ...` if the game is not running yet, and
-   `GHST: loaded ...\ghst-trainer.dll into larp.exe (<pid>).` when it is in. You can also start the injector
-   first; it waits for the game.
-   - Another launcher's process: `ghst-inject.cmd victory` (or `darner`). With the default `larp`, it also
-     takes `victory.exe` or `darner.exe` if those start instead.
-4. `ghst-trainer.log` beside the DLL starts with `ghst-trainer <version> loaded from <folder> into larp.exe (LARP (CNF): ...)`.
-   Then look for `init: chose larp-image-... (LARP's copy) as the game's image ... hooked its call ...` and
-   `init: ready: the game rows work now`.
-   Press F4 in the game for the menu.
+1. 把 `ghst-trainer-zh.dll` 放进 `Larp\mods`（推荐），不要再同时放进另外两个目录——三处同名只会加载一份，
+   但容易搞混自己到底在跑哪个文件。
+2. `ghst-trainer-zh.ini`（可选）和日志 `ghst-trainer-zh.log` 都放在 **DLL 旁边**，也就是同一个 `mods` 目录。
+3. 用 `3-Play-SeriesX-KBM.bat` / `3-Play-SeriesS-KBM.bat`（或对应的手柄版）启动。控制台窗口会打印
+   `Mod ghst-trainer-zh loaded (...)`；同样的行也写进 `Larp\logs\larp-<模式>-<时间>.log`。
+4. 进游戏后看 `Larp\mods\ghst-trainer-zh.log`：第一行会写宿主是 `Larp: it maps the title as larp-image-*.dll`，
+   `init:` 开头的行会写 `mapped by Larp`，选定游戏本体的那行会写 `Larp's copy`。
 
-The injector's other messages:
+**两个要留意的点：**
 
-- `ghst-trainer.dll is already loaded in the game`: nothing was loaded again.
-- `Windows refused access to the game process (error 5)`: the game runs as administrator; right-click
-  `ghst-inject.cmd` and choose "Run as administrator".
-- `is not a 64-bit DLL`: not the release's `ghst-trainer.dll`.
-- `gave up: larp.exe did not start within N s`: only with `-Timeout N`.
+- **F10 撞车。** Larp 自己用 **F10** 打开设置面板、**F9** 性能覆盖层、**F7** 第一人称，GHST 的 F10 是「生成同伴」、
+  Shift+F10 是「无敌」。想让 Larp 的设置面板稳定工作，就在 `ghst-trainer-zh.ini` 里把 `companion` 和 `invincible`
+  改成别的键（比如 F5/F6 那套之外的键）。GHST 的原有快捷键没有改动。
+- **`LARP_HOST_NAME`。** 设了这个变量时，Larp 在加载 mod 期间会把主模块改叫那个名字，于是日志第一行显示的宿主名
+  可能是那个名字而不是 `larp.exe`。这只是诊断信息，不影响适配：真正判断游戏本体的是镜像里有没有作弊输入函数。
 
-Run it again after each game start. If GHST is loaded twice into the same game (for example from a mods folder and
-by the injector), the second copy writes `another copy of ghst-trainer is already loaded in this process ...` to
-its log and does nothing, so the title is hooked only once.
+已在 **Larp v1.1.7（commit `84241f6`，Windows NVIDIA Stable）** 下实际进游戏验证通过：
+DLL 加载、`larp-image-*.dll` 识别、作弊输入 Hook、特征扫描（18/20 点位、47/48 引擎点位）、`Stage::Ready`
+（1.5 秒）、进入世界后 F4 打开与关闭中文菜单都正常。如果某一行显示 `不可用（第 N/4 步，…）`，请把
+`ghst-trainer-zh.log` 一起反馈。
 
-The injector uses only Windows' own functions. It downloads nothing and sends nothing.
+**卸载：** 从 mods 目录里删掉 `ghst-trainer-zh.dll`（以及 `ghst-trainer-zh.ini`、`ghst-trainer-zh.log`，如果存在）。
+其他什么都没改：不动游戏文件、不动系统设置、不动 VIctory 的文件。
 
-**Uninstall:** delete `ghst-trainer.dll` (and `ghst-trainer.ini`, `ghst-trainer.log` if there) from the mods
-folder. Nothing else is changed: no game files, no settings and no VIctory files.
+## 菜单按键
 
-## Menu keys
-
-| Key | Pad | What it does |
+| 按键 | 手柄 | 作用 |
 |---|---|---|
-| **F4** | RB + d-pad left | Open or close the menu |
-| **Up / Down** (or numpad 8 / 2) | d-pad up / down | Move |
-| **Left / Right** (or numpad 4 / 6) | d-pad left / right | Change a value; on a long list, a page up or down |
-| **Enter** (or numpad 5) | A | Select or switch on and off |
-| **Tab** (or numpad 9) | RB (on release) | Next tab |
-| **Shift+Tab** (or numpad 7) | LB | Previous tab |
-| **Letters, digits, space, -** | | On a searchable page (vehicles, weapons, characters): type to filter |
-| | Y | Jump to the next first-letter group on a long list |
-| **Backspace** (or numpad 0) | B | On a searchable page, delete the last letter of the filter; if it is empty, go back |
-| **F1** | | Closes GHST's menu, so VIctory's own F1 menu gets the keys |
+| **F4** | RB + 十字键左 | 打开或关闭菜单 |
+| **上 / 下**（或小键盘 8 / 2） | 十字键上 / 下 | 移动光标 |
+| **左 / 右**（或小键盘 4 / 6） | 十字键左 / 右 | 调整数值；在长列表上为翻页 |
+| **回车**（或小键盘 5） | A | 选择，或开关某一项 |
+| **Tab**（或小键盘 9） | RB（松开时） | 下一个页签 |
+| **Shift+Tab**（或小键盘 7） | LB | 上一个页签 |
+| **字母、数字、空格、-** | | 在可搜索页面（载具、武器、人物）：直接打字筛选 |
+| | Y | 在长列表上跳到下一个首字母分组 |
+| **退格**（或小键盘 0） | B | 在可搜索页面删掉筛选词的最后一个字符；筛选词为空时返回上一级 |
+| **F1** | | 关闭 GHST 的菜单，把按键让回给 VIctory 自己的 F1 菜单 |
 
-While the menu is open the game doesn't see these keys and buttons, so the arrows don't move the camera or the
-character. On a searchable page, letters, digits, space and minus are hidden too, only while that page is open
-(the live search field is always focused; same as v0.3.0). RB+d-pad left still closes the menu; that RB press
-does not also change tabs (Tab Next fires on RB release, and only if Left was not held). Everything else
-(WASD, the mouse, every other key) still reaches the game and VIctory. A key that closed
-the menu stays hidden from the game until you let it go. While the menu is closed nothing is hidden.
+菜单打开时游戏收不到这些按键和手柄输入，所以方向键不会转视角、不会让人物走动。在可搜索页面上，字母、数字、空格和减号
+也会被隐藏——只在该页面打开期间（实时搜索框一直处于聚焦状态，和 v0.3.0 一样）。RB + 十字键左仍然能关闭菜单；那一下 RB
+不会顺带切换页签（「下一页签」在 RB 松开时才触发，而且只在没按住左键的情况下）。其他一切（WASD、鼠标、所有其他按键）
+照常传给游戏和 VIctory。让菜单关闭的那个键，在你松手之前仍对游戏隐藏。菜单关闭时什么都不隐藏。
 
-## No action hotkeys
+**PS5 DualSense / DualSense Edge 直连：** 不用 DS4Windows 或 Steam Input 映射，USB 或蓝牙直连就能操作菜单。手柄表里写的
+RB / LB / A / B / Y 在 DualSense 上对应 **R1 / L1 / ×（Cross）/ ○（Circle）/ △（Triangle）**，十字键和呼出组合键
+（R1 + 十字键左）完全一样。菜单会同时读 XInput 手柄和直连的 DualSense，两条路并存、互不覆盖。
 
-From v0.5.3 GHST has no action hotkeys: F5 to F12 and their Shift combinations are left to other mods (Vodka uses
-F5 to F10). Every action is a row in the menu. Only the menu's own keys above, and the NOS key (Left Shift, `nos_key`
-in `ghst-trainer.ini`), remain. An old `ghst-trainer.ini` with a `[keys]` section or a `vehicle =` line still loads; those
-lines are ignored, with one line in the log.
+## 无动作热键
 
-## What's in the menu
+自 v0.5.3 起 GHST **没有动作热键**：F5–F12 及 Shift 组合都留给其他 mod（Vodka 用 F5–F10），菜单里的每个动作都是一行。
+只有上面「菜单按键」列出的菜单自身按键，以及 NOS 的按住键（左 Shift，可在 `ghst-trainer-zh.ini` 用 `nos_key` 改），
+会在菜单打开时向游戏隐藏。旧版 ini 里的 `[keys]` 段和 `vehicle` 行会被安静忽略，读到时仅在日志里记一条说明。
 
-Ten icon tabs (Pixel's Afterimage layout): **Player**, **Character**, **Weapons**, **Vehicles**, **Motorbikes**
-(from v0.5.1), **Boats**, **Aircraft**, **Teleport**, **World**, **Settings**.
+## 菜单里有什么
 
-| Page | Rows |
+十个带图标的页签（Pixel 的 Afterimage 布局）：**玩家**、**人物**、**武器**、**载具**、**摩托车**、**船只**、**飞机**、
+**传送**、**世界**、**设置**，另有天气、时间、更多载具选项、改装、轮圈、信息、属性、金钱等子页面。
+
+v0.5.x 新增的主要内容：角色切换与扮演最近的人、「把手中枪械改装拉满」、BuckMe 银行存款、车库「我的车」列表与一键生成、
+燃油与速度表、解锁全部汽车配件与武器、载具改装与轮圈、车流与行人密度及清场、传送撤销与「把载具传送到导航点」、
+清理生成的车辆 / 移除追踪器 / 登记载具、自动修复、SixM 多人环境检测与提示。详细的逐行说明见菜单内的帮助文字。
+
+| 页面 | 内容 |
 |---|---|
-| Player | Heal, God mode, Infinite ammo, Infinite stamina, Fast run, four proofs, No ragdoll, Wanted level (0-6), Clear wanted level and heat (from v0.5.0, replaces Clear wanted level), Never wanted; **Character** (any of 860 peds, type to filter; from v0.4.9: Switch Jason / Lucia, Play as nearest person, Yourself, then Jason, Lucia, Mandy, Vicki); Relationship status and Criminal status (1-4, or leave them to the story). v0.4.0: Invisible, Police ignore you, Everyone ignores you, Super jump, Noclip, Freeze in place, Breathe underwater, Refill vitals and armour, Explosive bullets, One-shot kills; **Attributes** (Lucia's and Jason's Health, Stamina, Melee, Focus ranks); **Money (ONLINE/RISKY)**, on unless `money = no` (from v0.5.0: preset buttons +$10,000 to +$1,000,000, which lift the $20,000 wallet limit first when needed, and Wallet & bank status; from v0.5.4: **BuckMe** +$10k / +$100k / +$1M / +$10M into the bank through the game's own deposit, see below); from v0.5.4: **Health regen** |
-| Vehicles | **Spawn mode** (from v0.5.3: In front or Inside, for every spawn list, see below), Current vehicle: **Flip upright**, Boost, Invincible vehicle, Engine, More power, **More vehicle options** (v0.4.0: fix tyres, bulletproof tyres, **auto repair** (v0.5.5: on at every start, no damage at all; `auto_repair = no` in the ini keeps it off), invisible, seatbelt, doors open/shut/lock/unlock, **Clean spawned cars** (on by default: spawned cars come out not stolen, owned, unlocked, tracker part removed), **Remove tracker**, **Register vehicle** (from v0.5.1: not stolen, owned, unlocked, tracker removed and the game's ownership decorators set, worldsmith by worldsmithh's way; not added to the garage list; `register:` log lines), lights, windows, jump, instant stop, power 1-50x, top speed limit, dirt, get in the nearest, explode, **NOS** (hold Left Shift; strength 1-10), **JUGGERNAUT** (strength 1-10), **Customize** (from v0.5.4: nitrous; Max all performance, Engine, Transmission, Brakes, Suspension, Primary / Secondary / Third colour, Window tint, Neon kit, Wheel style, Rims (475, type to filter), Random custom; Stock, Neon front/sides/rear, Light colour, Livery, Body parts, Plates, Horn and Siren dimmed, see below), **My cars** (v0.5.4: list, spawn all around you, clear), **Fuel & gauges** (v0.5.4: refuel, infinite fuel, speedometer), **Unlocks** (v0.5.4: unlock race-locked items, keep unlocked); then the land models under their game class (from v0.5.1): Regular (compacts, sedans, coupes), SUVs & pickups, Muscle, Sports, Exotic (super), Classics, Off-road, Vans, buses & utility, Trucks & industrial, Emergency, Military, Trailers, Trains (type to filter; models of your `ghst-trainer-vehicles.txt` the catalog lacks come first, under Your list). Motorbikes (Motorcycles, Bicycles), Boats and Aircraft are their own tabs. |
-| Weapons | **Give as pickups** toggle (not kept in the ini since v0.5.5), Give loadout, v0.4.0's four cheat weapon sets (basic, gunslinger, heavy, stealth), then 57 weapons by group (type to filter) |
-| Teleport | Teleport to waypoint (from v0.5.4 your vehicle comes along, see below), **Undo teleport** (v0.5.4), save / load / forward 10 m; v0.4.0: forward 50 m, up / down 10 m, to / bring the other protagonist, two more save slots |
-| World | **Traffic and people** (v0.4.6: Game's own, Off (cleared), Low, Medium, High), Morning / Noon / Evening / Night, Freeze time, Weather (15 types, plus Extra sunny, Foggy, Smog and Windy where the game's table has them; Natural, Freeze), Slow motion, Time of day, Inspect, Clear area (ambient traffic and people within 60 m), Skip mission, Skip checkpoint on fail, Skip cutscene, **Allow mission script patches** (the same switch as in Settings), Spawn companion, Spawn prop, What am I looking at; v0.4.0: Sunrise, Traffic and People density, No NPCs, No random cops / trains / boats, People flee, Gravity, Rain, Wind, Clear screen effects, Stop camera shake, Next radio track, **Info** (position, speed, health, wanted level, updates per second in the footer) |
-| Settings | Menu size, Menu side (top right by default), Panel opacity (90% default, 80-100%), Motion, **Allow mission script patches** (off by default), **Previews** (on by default: the picture box, see below), **Ghost preview** (from v0.5.3, on by default, see below), Star badges (the legend), About |
+| 玩家 | 治疗、无敌、无限弹药、无限体力、快速奔跑、四项证据、无布娃娃、通缉等级（0-6）、清除通缉、永不通缉；**人物**（860 个人物模型任选，可打字筛选；杰森、露西亚、曼迪和你自己排最前）；关系状态与犯罪状态（1-4，也可以交给剧情）。v0.4.0：隐形、警察无视你、所有人无视你、超级跳跃、穿墙、原地冻结、水下呼吸、补满生命与护甲、爆炸子弹、一枪致命；**属性**（露西亚和杰森的生命、体力、格斗、专注等级）；**金钱（线上 / 高风险）**，除非 ini 允许否则关闭 |
+| 载具 | 当前载具：修理与清洁、**翻正**、推进、载具无敌、引擎、更大动力、**更多载具选项**（v0.4.0：修轮胎、防弹轮胎、自动修理、隐形、安全带、车门开 / 关 / 锁 / 解锁、车灯、车窗、跳跃、瞬间停车、动力 1-50 倍、限速、脏污度、上最近的车、引爆、**氮气**（按住左 Shift；强度 1-10）、**碾压模式**（强度 1-10）、**改装**：氮气；全部拉满、轮毂、颜色、随机 / 原厂、玻璃膜，霓虹前 / 侧 / 后、霓虹颜色、车灯颜色会置灰，见下文）；然后是陆地载具模型（可打字筛选）。船只和飞机各有独立页签 |
+| 武器 | **给到：放地上**开关（记在 `ghst-trainer-zh.ini` 里）、发放装备（F6）、v0.4.0 的四套作弊武器组（基础、枪手、重装、潜行），然后是按分类排列的 57 种武器（可打字筛选） |
+| 传送 | 传送到导航点、保存 / 读取 / 前进 10 米；v0.4.0：前进 50 米、上升 / 下降 10 米、进入最近的载具、传送到另一位主角 / 把他带过来、多两个存档位 |
+| 世界 | **车流与人群**（v0.4.6：游戏默认、关闭（清空）、低、中、高）、早晨 / 正午 / 傍晚 / 深夜、冻结时间、天气（15 种，游戏表里有的还包括特大晴、雾、霾、大风；自然、冻结）、慢动作、时间、检视、清理周围（60 米内的环境车辆和行人）、跳过任务、失败时跳过检查点、跳过过场动画、**允许修改任务脚本**（和设置页是同一个开关）、生成同伴（F10）、生成道具（F11）、看前方（Shift+F12）；v0.4.0：日出、车流与人群密度、无 NPC、无随机警察 / 列车 / 船只、人群逃跑、重力、下雨、风、清除屏幕特效、停止镜头抖动、下一首电台、**信息**（位置、速度、生命、通缉等级、每秒更新次数显示在底栏） |
+| 设置 | 菜单大小、菜单位置（默认右上）、面板不透明度（默认 90%，80-100%）、动效、**允许修改任务脚本**（默认关闭）、星标图例、热键、关于 |
 
-**v0.5.5 (orange: new or changed, not tried in the game yet).**
-- **Auto repair** is on at every start and the vehicle takes no damage at all (`auto_repair = no` in the ini keeps it off); the manual Repair button is gone.
-- **Teleport to waypoint** with your vehicle, and **Teleport vehicle to waypoint**, move the vehicle by its handle and log every step (`teleport:`, `tpveh:`).
-- **Character swap** clears god mode on the new character and handles the old one (`swap:` log lines).
-- Teleport > Nearest vehicle was a duplicate of Enter nearest vehicle and is removed. See CHANGELOG.md.
+**星标。** 行名后面和页签上的小星星（设置 > 星标 里有图例）。可以同时出现多个：
 
-**v0.5.4 (all orange: new, not tried in the game yet; back up your save before BuckMe, Unlocks or My cars).**
-- **BuckMe** (Money page): +$10k, +$100k, +$1M or +$10M goes into the bank through the game's own deposit
-  transaction (reason 0xBC9403C8, Octane's and Kerosene's way, MIT). GHST never writes the balance; it reads it back
-  for up to 3 s to confirm the deposit. It runs only when the bytes at each of Octane's 1.0.2.1 addresses match
-  (`bank:` lines in the log) and is off with `money = no`.
-- **Customize** fits parts with the game's add / remove part natives (ViceHook's method; part ids from ViceHook, names
-  from Kerosene). The game refuses a part that isn't in the car's kit, so some choices do nothing on some cars.
-- **Unlocks**: the game's unlock table opened for vehicle parts, weapons and four paid award lists (Octane's method;
-  clothes left alone), once, or every 10 s with Keep unlocked. Octane tested it on a simulator only (`unlock:` lines).
-- **My cars**: List my cars (read only), Spawn all my cars around me (up to 40 in a ring, three at a time, each
-  linked to its garage record; where the link is refused the car stays as the same model, and the notice says how
-  many) and Clear my spawned cars (only those, never the one you're in). Garage read with worldsmith by
-  worldsmithh's method (`garage:` lines).
-- **Fuel & gauges**: Refuel, Infinite fuel, Speedometer (bottom right, menu closed, in a vehicle). **Health regen**
-  (Player): a twentieth of your most health back about every half second. **Undo teleport** (Teleport).
-- **Teleport to waypoint** brings the vehicle you drive (adapted from kk-nice's PR #18): boats onto water near the
-  waypoint, land vehicles onto the ground. It refuses when the vehicle is more than 30 m away, you're not the
-  driver, its model can't be read, or it is an aircraft or a train.
-
-**Spawn mode (v0.5.3).** The first row of the Vehicles tab, starting at **In front** every game start (since v0.5.5 not kept in `ghst-trainer.ini`; an old `spawn_mode` line is ignored),
-for every spawn list. **In front** (default) leaves the vehicle beside you as before. **Inside** puts you in the
-driver's seat with the engine running, with no walk or door animation, once the vehicle is placed: a boat is put on
-the open water within 40 m and you are at its helm (no water nearby: no boat, as before); an aircraft is spawned on
-the ground beside you and you are in the pilot's seat with the engine running (a plane that can't float is still
-refused on water). Trailers and train cars are always left in front. `spawnmode:` lines in the log say what was done.
-
-**Ghost preview (v0.5.3).** Settings > Ghost preview, on by default every game start (since v0.5.5 not kept in `ghst-trainer.ini`; an old `ghost_preview` line is ignored).
-While a row of a spawn list is highlighted and you stand still, a see-through copy of that vehicle stands a few
-metres in front of you (6 m, boats 9 m, aircraft 14 m), side-on: frozen, no collision, can't be hurt, doors locked,
-never spinning, one at a time. It changes 0.3 s after the highlight stops moving, while the model loads in the
-background (never more than 5 s, the game is never paused for it). It is deleted when you leave the list or close
-the menu, get in a vehicle, die, a load, fade, cutscene or character switch starts, or you spawn the vehicle (the real
-one is a normal vehicle; in Inside mode you are then put in it). It is made directly (VIper's vehicle creation), not
-with the game's vehicle cheat, so the vehicle you spawned last is never replaced. Trains get none. The picture box
-below is unchanged. `ghost:` lines in the log say what it did.
-
-**Preview box (v0.5.1).** While a vehicle or weapon row is highlighted, a box under the menu shows its picture and
-name. Nothing is spawned in the game. No pictures are in the repository or in the trainer zip. From v0.5.2 the
-picture pack, `ghst-previews.zip`, is an optional separate download on the
-[release page](https://github.com/ghstace/ghst-trainer/releases). Extract it into the mods folder, beside
-`ghst-trainer.dll`, so you get `mods\ghst-previews\vehicles\...` and `mods\ghst-previews\weapons\...` (not
-`mods\ghst-previews\ghst-previews\...`). The files are `ghst-previews\vehicles\<model>.jpg` (the model name, for
-example `banshee.jpg`) and `ghst-previews\weapons\<name>.jpg` (the weapon's name in lower case with `-` for spaces
-and signs, for example `duke-1922.jpg`, `hawk-little-38.jpg`). PNG, JPG and JPEG all load, tried in that order for
-each name. A row with no file shows "No picture" and the file name it looked for.
-Files over 8 MB or 4096 px are skipped. Settings > Previews turns the box off.
-
-**Stars.** A small star after a row's name, and on its tab (Settings > Stars shows the legend). Any can combine:
-
-| Star | Meaning |
+| 星标 | 含义 |
 |---|---|
-| Green | New, and what it calls was checked (a native of the game's table, or a unit test). |
-| Orange | New or changed, and still to be tried in the game. |
-| Red | Broken: it failed or crashed in the game. |
-| Grey | Pending: waiting on something (a dimmed row waiting for a verified native, or a feature not built yet). |
+| 绿星 | 新增，且它调用的东西已经核对过（游戏 native 表里的 native，或单元测试）。 |
+| 橙星 | 新增或改动过，还没在游戏里试。 |
+| 红星 | 失效：在游戏里报错或崩溃。 |
+| 灰星 | 待定：在等某个东西（等一个已验证的 native，或者功能还没做完）。 |
 
-Every row, tab, option or label GHST adds or changes gets its stars in that release. v0.4.0's stars are still on its
-rows. v0.4.5 adds: God mode (orange), Set cash and the four neon rows (green; Set cash orange, the neon rows grey),
-Light colour (red and grey), Add money, Amount and Stars (orange). v0.4.6 adds: Traffic and people (green and orange);
-Traffic density (green and orange); Pedestrian density, No NPCs, JUGGERNAUT and JUGGERNAUT strength (orange). v0.4.7
-adds: Clean spawned cars, Remove tracker and Register vehicle (green and orange). v0.4.8 adds: the 14 model rows
-moved to the Boats and Aircraft tabs (orange). v0.5.1 adds: the Motorbikes tab's rows, Previews and Register
-vehicle (green and orange). v0.4.9 adds: No wallet limit (green and orange); the Character rows
-Switch Jason / Lucia, Play as nearest person, Yourself and the ped rows (green and orange). Nothing else about the
-look changed.
+GHST 新增或改动的每一行、页签、选项、标签，都会在那个版本里带上星标。v0.4.0 的星标仍留在它的行上。v0.4.5 新增：
+无敌（橙）、设定现金和四个霓虹行（绿；其中设定现金为橙、霓虹行为灰）、车灯颜色（红与灰）、加钱、金额、星标（橙）。
+v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；行人密度、无 NPC、碾压模式、碾压强度（橙）。外观其他部分没变。
 
-Every row is done by the game's own code, on the game's own thread, in one of three ways:
+每一行都是让游戏自己的代码、在游戏自己的线程上执行的，方式有三种：
 
-- **the game's script natives**, found by their handlers in any build: invincibility, stamina, proofs, ragdoll,
-  the vehicle's engine, power and invincibility, teleports, and every v0.4.0 row (each hash and argument count
-  checked against ViceHook's copy of the NativeDB, `data/natives-1794606036.json`, and cited in
-  `crates/ghst-trainer/src/game_actions/nat.rs`); heal and the wanted level now try natives first;
-- **the game's cheat system and functions found by byte patterns** (Mandy's): heal, wanted level, time, weather,
-  vehicle spawns;
-- **VIper's engine sites**: VIper's addresses for the 1.0.2.1 executable, used only where VIper's own bytes are
-  found (at VIper's address, or for long patterns, once anywhere else): infinite ammo, fast run, weapons, repair,
-  boost, waypoint, slow motion.
+- **游戏脚本 native**，在任何版本里都能通过它们的处理函数找到：无敌、体力、证据、布娃娃、载具的引擎、动力与无敌、
+  传送，以及 v0.4.0 的全部行（每个哈希和参数个数都对照 ViceHook 保存的 NativeDB 副本
+  `data/natives-1794606036.json` 核过，并在 `crates/ghst-trainer/src/game_actions/nat.rs` 里注明）；治疗和通缉等级现在先试 native；
+- **游戏的作弊系统和按字节特征找到的函数**（Mandy 的）：治疗、通缉等级、时间、天气、载具生成；
+- **VIper 的引擎点位**：VIper 针对 1.0.2.1 可执行文件给出的地址，只在找到 VIper 自己的字节时才使用（在 VIper 的地址上，
+  或者长特征在别处只匹配到一次时）：无限弹药、快速奔跑、武器、修理、推进、导航点、慢动作。
 
-A row that can't work in your run stays on its page, **dimmed**, and the line at the bottom of the menu says why
-(a native or a site not found in your build, no player yet, not in a vehicle). The same reasons are in the log.
+在你的运行环境里用不了的行仍留在页面上，但会**置灰**，菜单底部一行会说明原因（在你的版本里没找到 native 或点位、
+还没有玩家、不在载具里）。同样的原因也会写进日志。
 
-To list more vehicles first on the Vehicles tab, copy `ghst-trainer-vehicles.example.txt` to
-`ghst-trainer-vehicles.txt` beside the DLL and put one model name on each line.
+想在「载具」页最前面列出更多载具，把 `ghst-trainer-zh-vehicles.example.txt` 复制成 DLL 旁边的
+`ghst-trainer-zh-vehicles.txt`，一行一个模型名。
 
-## The log
+## 日志
 
-`ghst-trainer.log` is written beside the DLL each time you play. It lists the menu key, how many of the game's code
-sites and of VIper's engine sites were found (and for each one missing, why), which natives were found, every
-VIper row as on or DIMMED with the reason, and every action you asked for. If something stays dimmed, look here
-first.
+`ghst-trainer-zh.log` 每次游玩都会写在 DLL 旁边。里面列出热键、找到的游戏代码点位数量与 VIper 引擎点位数量
+（以及每个没找到的点位的原因）、找到了哪些 native、VIper 的每一行是开启还是置灰及原因，以及你要求执行的每一个动作。
+如果有东西一直是灰的，先看这里。
 
-Start-up lines begin with `init:`. They cover:
-- each image the loader maps (`darner-image-*.dll` from Darner, `victory-image-*.dll` from VIctory, `larp-image-*.dll` from LARP/CNF) and which
-  loader mapped it;
-- which image was chosen as the game, and why (it holds the game's cheat input function);
-- when the hook went in, each scan and its result;
-- a line every 30 s while the game rows are not ready yet;
-- whether the game has a player yet.
+启动阶段的行以 `init:` 开头，包括：
+- 加载器映射的每个镜像（Darner 的 `darner-image-*.dll`、VIctory 的 `victory-image-*.dll`、Larp 的
+  `larp-image-*.dll`）以及是哪个加载器映射的；
+- 哪个镜像被选定为游戏本体，以及为什么（它里面有游戏的作弊输入函数）；
+- 挂钩的时机、每次扫描及其结果；
+- 游戏行还没就绪时，每 30 秒一行；
+- 游戏是否已经有玩家。
 
-Until the game rows are ready, each one names the step that is missing:
+游戏行就绪之前，每一行都会写明缺的是哪一步：
 
-| Step | Message |
+| 步骤 | 提示 |
 |---|---|
-| 1 | No `darner-image-*.dll`, `victory-image-*.dll` or `larp-image-*.dll` among the modules loaded yet |
-| 2 | None of the loader's images holds the game's cheat input function |
-| 3 | Scanning for the game's code, or "scan failed: ..." with what was missing |
-| 4 | The game hasn't run its update through the hook yet (still loading) |
-| In the world | Everything works, but the game has no player yet (loading screen, menu or cutscene) |
+| 1 | 已加载的模块里还没有 `darner-image-*.dll`、`victory-image-*.dll` 或 `larp-image-*.dll` |
+| 2 | 加载器的镜像里都没有游戏的作弊输入函数 |
+| 3 | 正在扫描游戏代码，或「扫描失败：…」并说明缺什么 |
+| 4 | 「游戏还在加载：进入游戏后才会生效」——已挂钩并扫描完成，游戏还没经挂钩跑过一次更新 |
+| 已进入世界 | 一切正常，但游戏里还没有玩家（加载画面、菜单或过场动画） |
 
-## Settings (environment variables, all optional)
+## 设置（环境变量，全部可选）
 
-| Variable | Effect |
+| 变量 | 作用 |
 |---|---|
-| `VICTORY_TRAINER=0` | The DLL does nothing at all |
-| `VICTORY_TRAINER_OPEN=1` | The menu starts open |
-| `VICTORY_TRAINER_ACTIONS=0` | The menu opens, but the game's code is left alone (every game row dimmed) |
-| `VICTORY_TRAINER_RUN="<s>:<cmd>;..."` | Commands at set times, for tests without a keyboard: `info`, `cheat <n>`, `wanted <n>`, `time <h> [m [s]]`, `hours <±n>`, `pause <0/1>`, `weather <n/name/free/freeze>`, `spawn <model>`, `god <0/1>`, `teleport <x> <y> <z>` |
+| `VICTORY_TRAINER=0` | DLL 完全不工作 |
+| `VICTORY_TRAINER_OPEN=1` | 菜单启动时就打开 |
+| `VICTORY_TRAINER_ACTIONS=0` | 菜单能打开，但不碰游戏代码（所有游戏行置灰） |
+| `VICTORY_TRAINER_RUN="<s>:<cmd>;..."` | 在指定秒数执行命令，用于无键盘测试：`info`、`cheat <n>`、`wanted <n>`、`time <h> [m [s]]`、`hours <±n>`、`pause <0/1>`、`weather <n/名称/free/freeze>`、`spawn <模型>`、`god <0/1>`、`teleport <x> <y> <z>` |
 
-## What it changes, and what it doesn't block
+## 它改了什么，又没拦什么
 
-- **The game's code:** one call (the game's own cheat-input function, once a frame) goes through the trainer,
-  which calls that function first, whatever else happens. That is all that is written to the game's code.
-- **Loading:** the trainer watches DLL loads (`LdrRegisterDllNotification`) for VIctory's images. VIctory maps the
-  game's executable and the game's own DLLs all as `victory-image-<hash>.dll` with the DLL flag set, so the game is
-  told apart by its cheat input function being in it. Under the loader lock only that one call is found and
-  redirected (no scan at all in VIper's build; one pattern otherwise); every other scan runs on its own thread
-  afterwards, so no other mod or DLL waits on it. A watchdog thread also looks through the modules already loaded
-  (at once, then every 2 s) in case the game was mapped before the trainer or the notification missed it, and runs a
-  failed scan again every 5 s (12 times at most).
-- **Input:** `GetAsyncKeyState` and `XInputGetState` in VIctory's import table go through the trainer, which calls
-  what the slot held before (VIctory's, or another mod's hook) and only hides the menu's keys and buttons while
-  the menu is open.
-- **The window:** the menu is drawn in its own layered, transparent, click-through, no-activate tool window at the
-  top right, shown only while the menu is open and the game is in front. It never takes focus or clicks.
+- **游戏代码：** 只有一个调用（游戏自己的作弊输入函数，每帧一次）经过修改器，修改器会先调用它，之后再发生什么都照旧。
+  写进游戏代码的只有这一处。
+- **加载：** 修改器监听 DLL 加载（`LdrRegisterDllNotification`）来找加载器的镜像。VIctory 把游戏可执行文件和游戏自己的
+  DLL 都映射成 `victory-image-<hash>.dll` 并置上 DLL 标志，所以只能靠「里面有没有作弊输入函数」来区分哪个是游戏本体；
+  Darner 换成 `darner-image-<hash>.dll`，Larp 换成 `larp-image-<hash>.dll`，三种前缀现在都认得。
+  在加载器锁内只找这一个调用并重定向（VIper 的版本里完全不扫描；其他版本扫一次特征）；其余所有扫描之后在自己的线程上跑，
+  不会让别的 mod 或 DLL 排队等它。另有一个看门狗线程会翻查已经加载的模块（启动时一次，之后每 2 秒），以防游戏在修改器
+  之前就被映射、或者通知被漏掉；失败的扫描每 5 秒重试一次（最多 12 次）。
+- **输入：** VIctory 导入表里的 `GetAsyncKeyState` 和 `XInputGetState` 经过修改器，修改器会先调用槽位里原来的东西
+  （VIctory 的，或别的 mod 的钩子），只在菜单打开期间隐藏菜单自己的按键和手柄键。热键只读取，从不隐藏。
+- **窗口：** 菜单画在自己的分层、透明、点击穿透、不激活的工具窗口里，位于右上角，只在菜单打开且游戏在前台时显示。
+  它从不抢焦点，也不接收点击。
 
-## Running it with other menus
+## 和其他菜单共存
 
-Don't run GHST beside ViceHook/ViceMenu, gta6master, or Leila's menu: they hook the same script update and set the
-same states (wanted level, invincibility, vehicle states) every frame, so they fight over them. One trainer at a time.
+不要把 GHST 和 ViceHook/ViceMenu、gta6master 或 Leila 的菜单一起开：它们挂钩同一个脚本更新、每帧设置同一批状态
+（通缉等级、无敌、载具状态），会互相打架。一次只开一个修改器。
 
-## Known risks
+## 已知风险
 
-- **Money (ONLINE/RISKY)** is on by default since v0.5.0; `money = no` under `[risky]` in `ghst-trainer.ini` turns it off. It calls three
-  functions of the 1.0.2.1 executable at fixed offsets (gta6master's way: the inventory's own reward), adds at most
-  $100,000 per batch, reads the balance back after each, and stops if it does not move within 5 s. The game caps
-  carried cash at $20,000: GHST only adds what fits (asking for $10M with $15,000 carried adds $5,000), refuses at
-  once when you are at the limit, and stops as soon as the balance reaches it. GHST does not change the limit
-  itself: no source it may use says where 1.0.2.1 keeps it. The row is also
-  dimmed unless all of these hold:
-  - the executable's timestamp is 1.0.2.1's;
-  - each address is a function's start. That means it is in code and either an entry of the unwind table starts
-    there, or it is a leaf function. A leaf function is inside no entry, 16-byte aligned, right after padding or an
-    entry's end, and isn't padding itself. Leaf functions have no entry, which is why v0.4.1 refused +0x2ede700.
-  - the request's table lies in a data section.
+- **金钱（线上 / 高风险）** 默认关闭，只有 `ghst-trainer-zh.ini` 的 `[risky]` 段里 `money = yes` 才开。它会按固定偏移调用
+  1.0.2.1 可执行文件的三个函数（gta6master 的做法：走背包自己的奖励），每批最多加 $100,000，每批之后读回余额，
+  5 秒内没变化就停下。游戏把随身现金上限卡在 $20,000：GHST 只加装得下的部分（随身 $15,000 时请求 $10M，只加 $5,000），
+  已经到上限时立刻拒绝，一旦余额触顶就停止。GHST 不改变上限本身：它能参考的来源都没写 1.0.2.1 把上限存在哪。以下条件
+  全部满足时这一行才可用，否则置灰：
+  - 可执行文件的时间戳是 1.0.2.1 的；
+  - 每个地址都是某个函数的起点。也就是说它在代码段里，并且要么展开表里有条目从这里开始，要么它是叶子函数。
+    叶子函数不在任何条目内、16 字节对齐、紧跟在填充或某个条目的结尾之后、本身又不是填充。叶子函数没有条目，
+    这也是 v0.4.1 拒绝 +0x2ede700 的原因。
+  - 请求用的表落在数据段里。
 
-  gta6master checks only that the address is in executable memory, and it catches crashes, which GHST can't.
-  GHST's checks are stricter than that, but they are still not a check of the functions' bytes, so a wrong call
-  would crash the game. It changes your save. Every check, including the bytes at each address, is in the log
-  (`money gate:` lines).
-- **Set cash past $20,000 (RISKY)** was removed from the Money page in v0.5.0, with its direct write of the cash item (the preset buttons go past $20,000 by lifting the wallet limit first).
-- Customize: since v0.5.5 no row is dimmed. Stock, the neon zones, Light colour, Livery, Body parts, Plates, Horn and
-  Siren are enabled with orange stars and say "untested, may not work". The part rows step through the parts of that
-  kind that the car's model has (Octane's model part lists, MIT; the slot from the game, Kerosene's way, MIT).
-  New rows: Tires, Spoiler, Bumpers, Hood, Side skirts, Exhaust, Roof, Interior, Seats, Tail light tint, Pearlescent.
-  Stock takes off the parts GHST put on the vehicle. See CHANGELOG v0.5.5.
-- BuckMe (v0.5.4) and Unlocks (v0.5.4) change your save through the game's own routines at fixed 1.0.2.1 addresses,
-  checked by their bytes first; back up your save before using them.
-- **Traffic and people** (v0.4.6) sets both densities every update (Low 25%, Medium 50%, High 150%; the two sliders
-  below it are used only on "Game's own", and only while No NPCs is off). **Off (cleared)** sets both to 0 and once
-  calls `CLEAR_AREA` within 50 m with flag `0x0B5C0583` (fro-trainer saw that flag remove vehicles in game; ViceMenu's
-  flag 0 cleared nothing). Whether people in that radius also go is not confirmed. Cars and people further away, or
-  already spawned, go only as the game removes them, and parked cars in range may go too. No NPCs still forces both
-  densities to 0. Not tried in game.
-- JUGGERNAUT makes your vehicle invincible and throws vehicles within about 8 m away from it (four probes around
-  it, mission vehicles left alone, each car at most once every 15 updates), and gives your speed back if a hit
-  slowed you. v0.4.6: each car is woken (`ACTIVATE_PHYSICS`) before it is pushed, because a body at rest ignores
-  pushes (VIper's `Entity::activate_physics` doc, `query.rs:126-129`); v0.4.2 pushed parked and idle cars without
-  waking them, and every failure was swallowed without a log line. The log now shows the first 8 pushes and the first
-  8 failures (`juggernaut:` lines). Not tried in game. People are not thrown (there is no ped list without the game's pools). Turning it off makes the
-  vehicle damageable again.
-- NOS adds forward speed while you hold Left Shift (`nos_key` in the ini), up to 90 m/s.
-- Attributes set the ranks through gta6master's natives; the menu shows the last value you set, not a value read
-  from the game.
-- Heal sets your health to the most and fills the six vitals with natives, then runs the game's health cheat only
-  if the health is still short. The log says which way ran, with the health before and after.
-- The wanted rows use natives first (clear, then raise to the level with the cap at 6) and the game's own function
-  if the level did not take. With Never wanted on, the most stars is set to 0; turning it off sets it back to 6.
-  Setting a level while Never wanted is on says so in the footer.
-- Vehicles are now spawned about 2 s after the press: the model is requested first (`REQUEST_MODEL`), so a model
-  not yet in memory still spawns.
-- When VIper's engine site for Infinite ammo, Fast run, Slow motion, Boost, Flip upright or Repair is not found, the
-  row now uses ViceMenu's natives instead of staying dimmed (the log says which).
+  gta6master 只检查地址在可执行内存里，而且它会捕获崩溃，GHST 做不到。GHST 的检查更严格，但仍然不是对函数字节的校验，
+  所以调错函数会让游戏崩溃。它会改动你的存档。每一项检查（包括每个地址上的字节）都在日志里（`money gate:` 开头的行）。
+- **突破 $20,000 现金上限（高风险）** 直接在内存里改写现金物品的数额，而不是请游戏去加（KillianG/gta6-mod-sdk 的做法，MIT）。
+  用之前先备份存档。只有 `money = yes` 才开，而且必须同时通过上面的金钱检查**并且**它用到的十一个函数都以 KillianG 为
+  1.0.2.1 给出的 12 字节签名开头（日志里的 `set cash gate:` 行），否则置灰。只有扮演杰森或露西亚时可用（作为故事模式的
+  替代判断：这个版本没有 native 能判断游戏是否在线）。写入之前必须有三处读数一致：物品的数额、游戏余额（+0xb1ef00）、
+  游戏现金（+0xb7c9e0）；否则什么都不写。读取游戏对象不会崩溃（走 `ReadProcessMemory`），但游戏函数是直接调用的，
+  调错函数照样会崩。在游戏里未知的部分：游戏是否会保留超过 $20,000、购买时是否收走、是否存档、是否会重置。HUD 可能要到
+  下一次购买后才显示新数额。日志会显示写入前、写入后立刻、以及 5 秒后的数额。
+- 改装：本作的 native 表里没有载具颜色、改装件、玻璃膜、轮毂的 native，所以「全部拉满」「轮毂」「主色 / 副色」「随机改装」
+  「原厂」「车窗膜」都是**置灰**的（提示「本作没有」）。氮气（gta6master 的部件哈希与填充 native）是置信度较低的 native，
+  请自行测试。
+  **霓虹前、霓虹侧、霓虹后、霓虹颜色**（v0.4.5）同样置灰：表里没有能打开霓虹区域或设定其颜色的 native（只有
+  `SUPPRESS_NEONS_ON_VEHICLE`，那是把霓虹藏起来），我们能参考的修改器里也没有。v0.4.2 那个单独的霓虹行调用的就是这个
+  native，它根本打不开霓虹。它的「车灯颜色」行通过 `_SET_LIGHTS_COLOR_FOR_ENTITY` 设置**前照灯**颜色（NativeDB 对这个
+  native 也只是猜测），结果游戏在第五次使用后崩溃（日志 1692.9 秒处），所以现在置灰、不调用任何东西，直到该 native 被验证。
+- **车流与人群**（v0.4.6）每次更新都会设置两个密度（低 25%、中 50%、高 150%；它下面两个滑杆只在「游戏默认」时使用，
+  而且只在「无 NPC」关闭时）。**关闭（清空）**把两个密度设为 0，并调用一次 50 米范围内的 `CLEAR_AREA`，标志位
+  `0x0B5C0583`（fro-trainer 看到这个标志位能在游戏里清掉载具；ViceMenu 用的标志位 0 什么都没清掉）。这个半径内的人是否
+  也会消失，尚未确认。更远处的、已经生成的车辆和行人只会随游戏自己回收而消失，范围内的停放车辆也可能一起消失。
+  「无 NPC」仍然把两个密度强制为 0。未在游戏内测试。
+- 碾压模式让你的载具无敌，并把周围约 8 米内的载具抛出去（围绕它做四次探测，任务载具不动，同一辆车最多每 15 次更新推一次），
+  如果一次撞击让你减速，还会把速度补回来。v0.4.6：每辆车被推之前先唤醒（`ACTIVATE_PHYSICS`），因为静止的刚体不接受推力
+  （VIper 的 `Entity::activate_physics` 文档，`query.rs:126-129`）；v0.4.2 推停放和怠速的车时没有唤醒，而且所有失败都被
+  静默吞掉、没有日志。现在日志会显示前 8 次推动和前 8 次失败（`juggernaut:` 开头的行）。未在游戏内测试。行人不会被抛出去
+  （没有游戏的池就列不出行人）。关掉之后载具恢复可受损。
+- 氮气在你按住左 Shift（ini 里的 `nos_key`）时增加前进速度，最高 90 米/秒。
+- 属性通过 gta6master 的 native 设置等级；菜单显示的是你最后设定的值，不是从游戏里读回来的值。
+- 治疗先用 native 把生命拉满并补满六项体征，只有在生命仍然不足时才调用游戏的健康作弊。日志会说明走的是哪条路，
+  以及治疗前后的生命值。
+- 通缉相关行先试 native（先清除，再抬到指定等级，上限为 6），等级没生效时用游戏自己的函数。开着「永不通缉」时，
+  星数上限被设为 0；关掉时恢复为 6。在「永不通缉」开着时设定等级，底栏会提示。
+- 载具现在在按键后约 2 秒生成：先请求模型（`REQUEST_MODEL`），所以还没进内存的模型也能生成。
+- 当 VIper 的引擎点位（无限弹药、快速奔跑、慢动作、推进、翻正、修理）没找到时，这一行改用 ViceMenu 的 native，
+  而不是一直置灰（日志会说明用的是哪个）。
+- **游戏还在加载时（你还没进入世界）不要用时间相关的行。**
+- VIper 的引擎点位是针对 1.0.2.1 可执行文件的。换成别的版本时，只有长特征会在别处查找，其余保持置灰。
+- 无敌和玩家的开关每 60 次游戏更新重新施加一遍（死亡或换人后新角色一开始没有这些状态）。
+- 传送到导航点用两种方式读导航点：VIper 的导航点管理器，以及 KillianG/gta6-mod-sdk 找到的地图导航点位置（仅 1.0.2.1）。
+  第二种会保留最后放置的导航点，所以你移除导航点之后它仍可能把你送过去，除非游戏自己的 `IS_WAYPOINT_ACTIVE` 说没有设置。
+  每次尝试都会把所有原始读数记进日志（`teleport: waypoint reads:`）。
+- 传送到导航点：如果你在载具里，会连人带车一起送过去，否则只送你。它会把你吊在导航点上方，等游戏把那里的地面加载出来
+  （最多约 5 秒），然后把你放到向下探测找到的第一个表面上方的 1 米处——在桥下或建筑里，那就是桥面或屋顶。如果地面没能
+  及时加载，就改用地形高度图把你放下去。
+- 生成的载具一进入世界就会被找到，由游戏自己的函数把它摆正到车轮上，如果还离地超过 1.5 米就放到地面上。如果约 5 秒内
+  没出现，就留在游戏放它的位置（日志会说明）。
+- 船只只在你周围 40 米内有开阔水面时才生成；否则会被拒绝，菜单会说明原因。游戏仍会先在你旁边生成一艘船；它一出现就被
+  移到水面上，所以大船可能在你身边闪一帧。在狭窄或浅的岸边，大船可能坐在水底。
+- 飞机（除了会浮在水面的 Dodo 和 Sea Sparrow）在你处于水面时不会生成。
+- 船只和飞机列表是从模型名手工挑的（游戏表里没有类别）；不在列表里的船或飞机仍留在主列表里，按原来的方式生成。
+- 在真正的独占全屏下菜单不会显示，但 VIctory 只用窗口化和无边框模式。
+- 手柄按键只在 XInput 路径上对游戏隐藏。菜单现在能读直连的 PS5 DualSense（USB / 蓝牙 HID），但 HID 路径的按键隐藏做不到：
+  用 DualSense 或 `VICTORY_GAMEPAD_SHIM=1` 时，十字键、×、○ 在菜单打开时仍会传给游戏（可能转视角或走动）。XInput 手柄不受影响。
+- 菜单打开时，VIctory 自己的 F1 和 F3 菜单也收不到方向键（先按 F1 关掉 GHST 的菜单）。
+- 换人只在步行时可用。它会请求模型并最多等约 5 秒；模型没加载就菜单提示、什么都不改。「你自己」是本次运行中第一次成功
+  换人时记录的模型（不是保存的外观）。不使用 VIper 那套「生成一个人 + `CHANGE_PLAYER_PED`」的路径：那是
+  `CREATE_PED_FROM_PARAMS` 的参数块（给同伴用的）。改用游戏的 `SET_PLAYER_MODEL`，这样换人失败也不会在世界里多出一个人。
+- 「放地上」会照常加上武器，然后装备它并调用 `DROP_PED_WEAPON`，所以它落在你脚下（不保证在正前方）。不使用
+  `CREATE_PICKUP`：它的哈希未知，调错会崩溃。
+- 翻正会重新设置载具当前朝向（VIper 把它摆正的做法），然后把它放到地面上。
+- 清理周围只删除 60 米内的环境行人和车辆（不动你、不动任务实体，每次最多 30 辆车和 10 个人，和 VIper 一样）。
+  人多的地方多按几次。
+- 生成同伴在模型加载后（最多约 5 秒）走 VIper 的 `CREATE_PED_FROM_PARAMS` 路径。生成道具复制附近道具的模型
+  （或 ini 里的 `prop`）并放到地面上；道具不会通过模型请求来流式加载。
+- 跳过任务和失败时跳过检查点会像 VIper 那样改写剧情脚本字节码。它们在设置里打开「允许修改任务脚本」之前
+  （或 ini 里 `mission_patches = yes`）是**关闭**的，因为这样做可能和其他 mod 冲突。跳过任务会在一小段延迟后把字节还原。
+  跳过检查点在开关保持打开期间会反复施加（重试时任务脚本会重新加载）。如果字节码和当前版本对不上，菜单会说明，什么都不写。
+- 跳过过场动画用 VIper 的过场动画管理器路径（和按住跳过键一样）。如果什么都没能跳过、且允许修改任务脚本，它会把场景
+  标记为可跳过再试一次（VIper 的强制路径）。
+- 失败时跳过检查点在没加载任务时保持开启并显示在等待；等任务脚本加载时才施加。
+- 关系状态和犯罪状态用的是游戏自己的脚本命令（1-4 级）。锁定的等级大约每 2 秒重新施加一次。如果剧情把关系锁死或搞坏了，
+  菜单会说明。
 
-- **Don't use the Time rows while the game is still loading** (before you're in the world).
-- VIper's engine sites are for the 1.0.2.1 executable. In another build only the long ones are looked for
-  elsewhere; the rest stay dimmed.
-- Invincibility and the Player toggles are re-applied every 60 game updates (a new character after dying or
-  switching starts without them).
-- Teleport to waypoint reads the waypoint two ways: VIper's waypoint manager, and the map's waypoint place found by
-  KillianG/gta6-mod-sdk (1.0.2.1 only). The second keeps the last waypoint placed, so after you remove a waypoint it
-  can still take you there unless the game's `IS_WAYPOINT_ACTIVE` says none is set. Every attempt logs all the raw
-  values (`teleport: waypoint reads:`).
-- Teleport to waypoint takes your vehicle (with you in it) if you're in one, else you. It holds you high above the
-  waypoint while the game loads the ground there (up to about 5 s), then sets you 1 m above the first surface a
-  downward probe finds, which under a bridge or in a building is the deck or the roof. If the ground doesn't load in
-  time you're set on the terrain height map instead.
-- A spawned vehicle is found the moment it is in the world, settled on its wheels by the game's own function, and
-  set down onto the ground if it is still more than 1.5 m up. If it doesn't show up within about 5 s, it is left
-  where the game put it (the log says so).
-- Boats spawn only with open water within 40 m of you; otherwise they're refused and the menu says why. The game
-  still spawns a boat next to you first; it's moved onto the water the moment it shows up, so a big one can appear
-  beside you for a frame. On a narrow or shallow shore a big boat can sit on the bottom.
-- Aircraft (except the Dodo and the Sea Sparrow, which float) aren't spawned while you're on the water.
-- The Boats and Aircraft lists were picked by hand from the model names (the game's table has no class). v0.4.8
-  completes them from the game's own vehicle categories: 10 boats (Blade 500, Clarion, Rugger Cretacean, Flatdeck,
-  Rugger Fortune, Rugger Hemming, Nepa, Rugger Rhode, Nagasaki Tao, Torlan) moved to Boats, and 4 aircraft (Streamer
-  216-C, Decker Crake, DZY 80, DZY 200) to Aircraft. The moved rows are starred orange (test it in game).
-- In true exclusive fullscreen the menu wouldn't show, but VIctory only uses windowed and borderless modes.
-- Pad buttons are hidden from the game only on the XInput path. With `VICTORY_GAMEPAD_SHIM=1` or a PlayStation pad
-  (read over HID), the d-pad, A and B still reach the game while the menu is open.
-- While the menu is open, VIctory's own F1 and F3 menus don't get the arrow keys either (press F1 to close GHST's
-  menu first).
-- Character is on foot only, and not while a character switch is going on or the screen is faded out. From v0.4.9
-  the player takes over another ped with `CHANGE_PLAYER_TO_PED`, the way worldsmith by worldsmithh's Trainer VI
-  switches characters (`core/src/swap.rs`), instead of changing the model with `SET_PLAYER_MODEL`:
-  - **Switch Jason / Lucia** takes over the partner the game keeps (`GET_PARTNER_CHARACTER_HASH`,
-    `VI_GET_PERSISTENT_CHARACTER`, `_GET_PERSCHAR_PED_INDEX`). Pressing it again goes back.
-  - **Play as nearest person** takes over the closest living person within 10 m who is not a story character.
-  - **Jason, Lucia, Mandy, Vicki** and every other ped in the list: a ped of that model is put beside you (GHST's
-    companion spawn, `CREATE_PED_FROM_PARAMS`), and you take it over. If the model does not load in about 5 s, the
-    menu says so and nothing is changed.
-  - **Yourself** goes back into the ped you were before the first swap, and removes a ped GHST made for you to
-    play as.
-  A ped GHST only knows as an engine object (one it made, or one in the ped pool) is turned into the 16-byte script
-  reference natives take by the title's own function for that (modpapi/scripthook-vi `vi_ecs.h:14`, 0x1402A6520),
-  found by its byte pattern. Re-implemented; no worldsmith code is copied. Not tried in the game yet.
-- "Give as pickups" adds the weapon as usual, then equips it and calls `DROP_PED_WEAPON`, so it lands at your feet
-  (not a guaranteed point in front of you). `CREATE_PICKUP` is not used: its hashes are not known, and a wrong call
-  can crash.
-- Flip upright sets the vehicle's current heading again (VIper's way of righting it) and then places it on the ground.
-- Clear area deletes only ambient peds and vehicles within 60 m (not you, not a mission's entities, at most 30
-  vehicles and 10 people per press, as VIper does). Repeat in a crowded area.
-- Spawn companion uses VIper's `CREATE_PED_FROM_PARAMS` path once the model is loaded (up to about 5 s). Spawn prop
-  copies a nearby prop's model (or `prop` in the ini) and places it on the ground; props are not streamed through
-  model requests.
-- Skip mission and Skip checkpoint on fail patch story-script bytecode, as VIper does. They are **off until you
-  turn on Allow mission script patches** in Settings (since v0.5.5 the ini line is ignored), because that can
-  clash with other mods. Skip mission restores the bytes after a short delay. Skip checkpoint is re-applied while
-  the toggle stays on (mission scripts reload on retry). If the bytecode does not match this build, the menu says
-  so and nothing is written.
-- Skip cutscene uses VIper's cutscene manager path (the same as holding the skip button). If nothing could be skipped
-  and mission script patches are allowed, it marks the scene skippable and tries again (VIper's force path).
-- Skip checkpoint on fail stays on while no mission is loaded and says it is waiting; it is applied when a
-  mission's scripts load.
-- Relationship and criminal status are the game's own script commands (tiers 1-4). A pinned level is re-applied
-  about every 2 s. If the story has locked or broken the relationship, the menu says so.
+## 状态
 
-## Status
+**Larp 兼容（已验证）。** 移植上游 PR #10 里与 Larp 直接相关的两处改动：认得 `larp-image-*.dll`、
+宿主名认 `larp.exe`，以及把第 4 步的提示改成「游戏还在加载：进入游戏后才会生效」先说结论（原来把「还在加载？」
+放在最后，被底栏截断，在 Larp 的加载画面下看起来像是加载失败）。游戏 Hook、特征扫描、`CALL_BEFORE`、VIper
+点位、native 查找、内存保护与输入处理**都没有改**。已在 Larp v1.1.7 实机验证。
 
-v0.4.1 makes GHST work under Darner. Darner names its copy of the game `darner-image-*.dll`, so v0.4.0 never found
-the game there and its game rows stayed on "Not yet". The "Not yet" lines now name the missing step. Nothing else
-changed, and it hasn't been tried in the game under Darner yet.
+v0.4.1 让 GHST 能在 Darner 下工作。Darner 把它的游戏副本命名为 `darner-image-*.dll`，所以 v0.4.0 在那里永远找不到游戏，
+游戏行一直停在「还未就绪」。现在那些行会写明缺的是哪一步。其他都没变，而且还没在 Darner 下实际进游戏验证过。
 
-Written against VIctory-NVIDIA commit `c71899d9e862e1f3b1383f78b7f5cc42a2c2a9cf` (image loading rechecked against `5fabb46e`) and VIper's `viper-layout` for the
-1.0.2.1 executable. The unit tests and the Windows build run in CI on every push. The game actions follow Mandy's
-(tested in Mandy's runtime) and VIper's runtime; this DLL itself hasn't been played in the game by its authors
-yet, so the VIper rows are untested in-game here. acedeeno confirmed v0.2.3's waypoint teleport in the game.
+本项目是照着 VIctory-NVIDIA 的提交 `c71899d9e862e1f3b1383f78b7f5cc42a2c2a9cf`（镜像加载部分对照 `5fabb46e` 复核）以及
+VIper 针对 1.0.2.1 可执行文件的 `viper-layout` 写的。单元测试和 Windows 构建每次 push 都在 CI 里跑。游戏动作遵循
+Mandy 的（在 Mandy 的运行时里测过）和 VIper 的运行时；这个 DLL 本身作者还没在游戏里玩过，所以这里的 VIper 相关行
+在游戏内是未验证的。acedeeno 在游戏里确认了 v0.2.3 的导航点传送。
 
-v0.4.0 adds about 90 rows done with the game's natives (see the table above), money (off by default), and fixes:
-Allow mission script patches did nothing in Settings (so Skip mission and Skip checkpoint stayed dimmed); Heal only
-ran the health cheat; the wanted rows needed four code sites and stopped at 5 stars; vehicles spawned before their
-model was loaded; No ragdoll and the repair's clean called the wrong natives (VIper's hashes are other natives in the
-NativeDB). The full list is in the v0.4.0 release notes. None of v0.4.0 has been tried in the game by its authors
-yet: orange-starred rows especially need testing. A preview with the badges is at `design/ui-v0.4.0-preview.png`.
+v0.4.0 增加了约 90 行用游戏 native 实现的功能（见上表）、金钱（默认关闭），并修了一批问题：「允许修改任务脚本」在设置页
+里没生效（导致跳过任务和跳过检查点一直置灰）；治疗只跑了健康作弊；通缉相关行需要四个代码点位、而且卡在 5 星；载具在模型
+加载前就生成；无布娃娃和修理里的清洁调错了 native（VIper 的哈希在 NativeDB 里是别的 native）。完整列表见 v0.4.0 的
+发布说明。v0.4.0 的内容作者也还没在游戏里试过：带橙星的行尤其需要测试。带星标的预览图在 `design/ui-v0.4.0-preview.png`。
 
-v0.3.1 paints Pixel's Afterimage look (`design/ui-v0.3.md`, `Theme::CURRENT`) and ports the remaining VIper trainer
-rows that were dimmed in v0.3.0: relationship, criminal, clear area, companion, prop, look-at, skip mission, skip
-checkpoint, and skip cutscene, from VIper's source with the 1.0.2.1 sites, failing safe (log and footer, no crash).
-Skip mission and skip checkpoint stay opt-in (`Allow mission script patches`, off by default). VIper's example
-trainer has no noclip or super-jump; those were not invented. From v0.4.9 Character takes over another ped with `CHANGE_PLAYER_TO_PED` (see Known
-risks). A Dots-font preview of the menu is at `design/ui-v0.3.1-preview.png` (Windows uses Segoe UI Black).
+v0.3.1 画出了 Pixel 的 Afterimage 外观（`design/ui-v0.3.md`、`Theme::CURRENT`），并移植了 v0.3.0 里还置灰的其余 VIper
+修改器行：关系、犯罪、清理周围、同伴、道具、看前方、跳过任务、跳过检查点、跳过过场动画，照 VIper 的源码配 1.0.2.1 的
+点位，失败也安全（写日志和底栏，不崩溃）。跳过任务和跳过检查点仍需主动开启（「允许修改任务脚本」，默认关闭）。
+VIper 的示例修改器没有穿墙和超级跳跃，这些功能没有被凭空发明出来。人物页仍然用 `SET_PLAYER_MODEL`（见「已知风险」）。
+Dots 字体的菜单预览在 `design/ui-v0.3.1-preview.png`（Windows 上用 Segoe UI Black）。
 
-v0.3.0 adds a Character page for any ped in the NativeDB list (searchable), a Weapons "Give as pickups" toggle
-persisted in `ghst-trainer.ini`, Flip upright, and type-to-filter on the long lists. The look was collected
-in one `Theme` type so this cut could swap it; v0.3.0 itself did not restyle (the spec arrived after that tag).
+v0.3.0 增加了人物页（NativeDB 列表里的人都能选，可搜索）、武器页的「放地上」开关（记在 `ghst-trainer-zh.ini` 里）、翻正，
+以及长列表上的打字筛选。外观被收进一个 `Theme` 类型以便换皮；v0.3.0 本身没有重新设计（设计稿是在那个 tag 之后才到的）。
 
-v0.2.3 fixes Teleport to waypoint saying "there is no waypoint on the map" with a waypoint set: in v0.2.1's log VIper's
-waypoint manager was there but its blip and set flag read 0. It now falls back on the map's waypoint place
-(gta6-mod-sdk's address for this build) and logs every value it reads. Boats and aircraft have their own pages, and
-boats spawn only on water near you.
+v0.2.3 修了「明明设了导航点却提示地图上没有导航点」：在 v0.2.1 的日志里 VIper 的导航点管理器在，但它的图标和已设置标志
+读出来是 0。现在会退回到地图导航点位置（gta6-mod-sdk 为这个版本给出的地址），并把读到的每个值都记进日志。船只和飞机有了
+自己的页面，船只在你附近有水时才生成。
 
-v0.2.2 puts spawned vehicles on the ground and redoes Teleport to waypoint as VIper's runtime does it (see Known
-risks); both log each step (`spawn:` and `teleport:` lines).
+v0.2.2 把生成的载具放到地面上，并按照 VIper 运行时的做法重做了传送到导航点（见「已知风险」）；两者都会记录每一步
+（`spawn:` 和 `teleport:` 开头的行）。
 
-v0.2.1 fixes v0.2.0's game rows staying on "Not yet: the title has not been mapped (still starting)": VIctory sets the
-DLL flag on its copy of the game's executable (`crates/victory-loader/src/prepare.rs`), and v0.2.0 (like every
-earlier version) skipped every image with that flag, so the game was never looked at. It also cleans the vehicle
-list: NativeDB's name table matched some models to social-media handles, lines of dialogue or descriptions, and had
-rows that aren't vehicles; those names are replaced or the rows dropped (`tools/vehicle_catalog.py`).
+v0.2.1 修了 v0.2.0 游戏行一直停在「还未就绪：游戏本体尚未映射（仍在启动）」的问题：VIctory 在它那份游戏可执行文件上置了
+DLL 标志（`crates/victory-loader/src/prepare.rs`），而 v0.2.0（和之前所有版本一样）跳过了所有带这个标志的镜像，于是游戏
+从来没被看过。它还清理了载具列表：NativeDB 的名称表把一些模型对到了社交媒体账号、对白或描述上，还有些行根本不是载具；
+这些名字被替换或行被删掉（`tools/vehicle_catalog.py`）。
 
-## Building
+## 构建
+
+本仓库的 DLL **由 GitHub Actions 在云端编译**，本地不需要装 Visual Studio、MSVC 或 CMake。
+
+- 手动触发：进入 [Actions](https://github.com/Lostwhr/ghst-trainer-ZH/actions/workflows/build.yml) → `build` → Run workflow。
+- 产物：构建完成后在该次运行的 Artifacts 里下载 `ghst-trainer-zh`（内含 DLL、ZIP、示例 ini、许可证与文档）。
+- 打 `v*` 标签会自动创建 Release 并附上 DLL 和 ZIP。
+
+本地只做静态检查时才需要 Rust（`rust-toolchain.toml` 已锁定版本，会自动安装）：
 
 ```
 cargo test --workspace
-cargo build --release --target x86_64-pc-windows-msvc -p ghst-trainer
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --release --target x86_64-pc-windows-msvc -p ghst-trainer-zh
 ```
 
-The DLL is `target/x86_64-pc-windows-msvc/release/ghst_trainer.dll`. Rename it to `ghst-trainer.dll`.
+产物是 `target/x86_64-pc-windows-msvc/release/ghst_trainer_zh.dll`，重命名为 `ghst-trainer-zh.dll` 即可。
 
-| Crate | What it is |
+| Crate | 作用 |
 |---|---|
-| `crates/leonida-menu` | The menu: VIper's pages on Mandy's menu, `ghst-trainer.ini`, painting (no platform code except fonts and polling) |
-| `crates/leonida-sites` | Finding the game's code: byte patterns, native handlers, VIper's engine sites, PE headers (no platform code) |
-| `crates/ghst-trainer` | The DLL: `DllMain`, the key filter, the hook, the overlay window, the game actions and VIper's rows |
+| `crates/leonida-menu` | 菜单本体：Mandy 菜单上的 VIper 页面与热键、`ghst-trainer-zh.ini`、绘制（除字体与轮询外无平台代码） |
+| `crates/leonida-sites` | 定位游戏代码：字节特征、native 处理函数、VIper 引擎点位、PE 头（无平台代码） |
+| `crates/ghst-trainer` | DLL 本体：`DllMain`、按键过滤、挂钩、覆盖窗口、游戏动作与 VIper 的行 |
 
-## License
+## 汉化说明
 
-GPL-3.0-or-later; see [LICENSE](LICENSE). See [NOTICE.md](NOTICE.md) and [THIRD_PARTY.md](THIRD_PARTY.md) for credits and what was copied from where.
+- **字体**：上游的字形图集只预烘焙了 ASCII 32–126。本汉化版把 `Atlas` 改为惰性字形缓存——ASCII 仍然预烘焙，
+  其余字符（含中日韩）在首次用到时用 GDI 从系统字体栅格化并缓存；字体回退链为 微软雅黑 UI → 微软雅黑 → 黑体 → 宋体 → 系统默认。
+  因此**不需要随包分发字体文件**，也不引入新的字体授权问题。
+- **断行**：中文没有空格，原来的按词换行会把整段挤成一行。现改为按字符宽度断行，中英混排都能正确折行。
+- **页签图标**：原来按英文标题匹配图标，现在改为按页签序号取，避免改标题后图标错位。
+- **不改的东西**：内部 id、动作名、配置键名、环境变量、DLL 导出、挂钩逻辑、所有 native 调用与偏移全部保持上游原样。
 
-Credit: **worldsmith by worldsmithh** (<https://github.com/worldsmithh/WorldSmithTrainerVI>, GPL-3.0-or-later), for the No wallet limit method (v0.4.9). No worldsmith code is copied.
+## 许可证与致谢
+
+GPL-3.0-or-later，见 [LICENSE](LICENSE)。版权归上游作者所有；本仓库只是在其基础上做简体中文本地化。
+第三方代码来源与致谢见 [NOTICE.md](NOTICE.md) 和 [THIRD_PARTY.md](THIRD_PARTY.md)。
+
+原项目：<https://github.com/yrndeen/ghst-trainer>

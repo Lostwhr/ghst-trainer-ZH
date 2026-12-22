@@ -1,7 +1,7 @@
 //! Player > Money (ONLINE/RISKY): story money through the game's own inventory reward, after oakboat/gta6master's
 //! `src/player_progress.cpp:96-213, 214-268` (MIT). The way and every offset are theirs; the code is GHST's.
 //!
-//! Off by default: the row is dimmed unless `money = yes` is under `[risky]` in `ghst-trainer.ini`. It calls the
+//! Off by default: the row is dimmed unless `money = yes` is under `[risky]` in `ghst-trainer-zh.ini`. It calls the
 //! executable's functions at fixed offsets, which are right for 1.0.2.1 only, so it is also dimmed unless:
 //! - the executable's timestamp is 1.0.2.1's (`0x6AF783D4`);
 //! - each of the three addresses is a function start ([`place`]): in an executable section, and either the start
@@ -15,7 +15,7 @@
 //! gta6master wraps each call in SEH; Rust cannot, so a wrong offset on a build that passed these checks would
 //! crash the game. Money is added in batches of at most $100,000, each read back from the balance before the next,
 //! and given up after 5 s without the balance moving, or at the game's $20,000 cash limit. Every step goes to
-//! `ghst-trainer.log`.
+//! `ghst-trainer-zh.log`.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -385,16 +385,16 @@ pub fn preset(id: &str) -> Option<u32> {
 
 pub fn missing(game: &Game) -> Result<(), String> {
     if !super::viper::config().money {
-        return Err("ONLINE/RISKY, off: money = no is set under [risky] in ghst-trainer.ini; remove it or set money = yes to allow it (story mode only; it changes your save).".into());
+        return Err("ONLINE/RISKY, off: money = no is set under [risky] in ghst-trainer-zh.ini; remove it or set money = yes to allow it (story mode only; it changes your save).".into());
     }
     match GATE.get() {
         Some(Ok(())) => {}
-        Some(Err(why)) => return Err(format!("Not in this executable: {why}.")),
-        None => return Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => return Err(format!("本版本里没有：{why}。")),
+        None => return Err("还没好：可执行文件还没检查过。".into()),
     }
     if game.natives.find(N::GET_PLAYER_PED.hash).is_none() {
         return Err(
-            "Not in this executable: the game's native GET_PLAYER_PED was not found.".into(),
+            "本版本里没有：没找到游戏的 native GET_PLAYER_PED。".into(),
         );
     }
     Ok(())
@@ -413,7 +413,7 @@ pub enum Ask {
 pub fn apply(id: &str, _value: Value) -> Result<Option<Ask>, String> {
     if let Some(amount) = preset(id) {
         if BUSY.load(Ordering::Relaxed) {
-            return Err("Money is still being added; wait for it to finish.".into());
+            return Err("还在加钱，等它加完。".into());
         }
         return Ok(Some(Ask::Grant(amount)));
     }
@@ -481,10 +481,10 @@ impl Game {
         // SAFETY: gta6master's call: the worker copies the request before it returns.
         unsafe { f(owner, &mut transaction, &request, 2) };
         let invalid = super::read_u32(self.rva(INVALID_TRANSACTION))
-            .ok_or("the invalid-transaction value does not read")?;
+            .ok_or("读不到无效交易的数值")?;
         if transaction == invalid {
             return Err(format!(
-                "the game refused the reward (transaction {transaction:#x})"
+                "游戏拒绝了这笔奖励（交易 {transaction:#x}）"
             ));
         }
         Ok(transaction)
@@ -496,7 +496,7 @@ impl Game {
         // SAFETY: forwarded; GET_PLAYER_PED (player 0), as gta6master.
         let r = unsafe { self.call(N::GET_PLAYER_PED, &[0]) }?;
         if r[0] == 0 {
-            Err("there is no player".into())
+            Err("游戏里还没有玩家".into())
         } else {
             Ok([r[0], r[1]])
         }
@@ -508,11 +508,11 @@ impl Game {
     /// As [`Game::balance`].
     unsafe fn submit(&self, cash: &mut Cash, frame: u64) -> Result<(), String> {
         // SAFETY: forwarded.
-        let before = unsafe { self.balance(cash.owner) }.ok_or("the balance does not read")?;
+        let before = unsafe { self.balance(cash.owner) }.ok_or("读不到余额")?;
         let amount = cash.remaining.min(BATCH);
         let expected = before
             .checked_add(amount)
-            .ok_or("the balance would overflow")?
+            .ok_or("余额会溢出")?
             .min(cap_now().max(before));
         let transaction = unsafe { self.grant(cash.owner, amount) }?;
         cash.remaining -= amount;
@@ -532,7 +532,7 @@ impl Game {
     pub(super) unsafe fn start_money(&self, amount: u32, frame: u64) -> Result<String, String> {
         missing(self)?;
         if BUSY.swap(true, Ordering::Relaxed) {
-            return Err("money is already being added".into());
+            return Err("正在加钱，请等它加完".into());
         }
         // SAFETY: forwarded; the gate passed.
         let started = unsafe {
@@ -540,9 +540,9 @@ impl Game {
                 let ped = self.player_ped()?;
                 let owner = self.inventory();
                 if owner < 0x10000 {
-                    return Err("the player's inventory was not given".to_owned());
+                    return Err("没拿到玩家的背包".to_owned());
                 }
-                let balance = self.balance(owner).ok_or("the balance does not read")?;
+                let balance = self.balance(owner).ok_or("读不到余额")?;
                 log(&format!(
                     "money: +${amount} asked for; wallet (cash) before ${balance}"
                 ));
@@ -560,7 +560,7 @@ impl Game {
                 let cap = cap_now();
                 let total = top_up(balance, i64::from(amount), cap).map_err(|b| at_cap(b, cap))?;
                 if total == 0 {
-                    return Err("no amount was asked for".to_owned());
+                    return Err("没有指定金额".to_owned());
                 }
                 let mut cash = Cash {
                     ped,
@@ -587,7 +587,7 @@ impl Game {
             Ok(total) => Ok(format!("money: adding ${total}")),
             Err(why) => {
                 BUSY.store(false, Ordering::Relaxed);
-                Err(format!("Money not added: {why}."))
+                Err(format!("没有加钱：{why}。"))
             }
         }
     }
@@ -604,7 +604,7 @@ impl Game {
         };
         let end = |line: String, warn: bool| {
             log(&format!("update {frame}: money: {line}"));
-            knobs::notify(format!("Money: {line}"), warn);
+            knobs::notify(format!("金钱：{line}"), warn);
             BUSY.store(false, Ordering::Relaxed);
         };
         // SAFETY: forwarded; the gate passed when it started.
@@ -642,7 +642,7 @@ impl Game {
                 *slot = None;
             } else if let Err(why) = unsafe { self.submit(cash, frame) } {
                 end(
-                    format!("stopped: {why}; ${} not added", cash.remaining),
+                    format!("已停止：{why}；${} 没有加上", cash.remaining),
                     true,
                 );
                 *slot = None;
@@ -659,7 +659,7 @@ impl Game {
         } else if cash.at.elapsed() > WAIT {
             end(
                 format!(
-                    "not confirmed: the balance is ${balance}, ${} was expected; stopped",
+                    "没有确认：余额是 ${balance}，本该是 ${}；已停止",
                     cash.expected
                 ),
                 true,

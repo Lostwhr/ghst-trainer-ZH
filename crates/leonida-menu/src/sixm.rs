@@ -1,4 +1,4 @@
-//! SixM (6M) multiplayer: which menu rows are at risk there, the "may not work in 6M" note on those rows, and the
+//! SixM (6M) multiplayer: which menu rows are at risk there, the "在 6M 下可能无效" note on those rows, and the
 //! `sixm:` log lines for rows that fail while SixM is loaded. Research and the row-by-row audit: `plans/sixm-audit.md`.
 //!
 //! SixM (github.com/traidy2222/sixm, GPL-3.0; read for behaviour only, nothing copied) is a multiplayer mod loaded as
@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::model::{Badge, Page};
 
 /// The note added to the help of a row that likely can't work under SixM.
-pub const NOTE: &str = "May not work in 6M";
+pub const NOTE: &str = "在 6M 下可能无效";
 
 /// How a row is expected to fare under SixM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,15 +142,15 @@ pub fn risk(id: &str) -> Risk {
 /// Why a row may not work under SixM, for the log.
 pub fn why(risk: Risk) -> &'static str {
     match risk {
-        Risk::MenuOnly | Risk::LikelyWorks => "no SixM conflict known for this row",
+        Risk::MenuOnly | Risk::LikelyWorks => "未发现此项与 SixM 的已知冲突",
         Risk::Ownership => {
-            "the car or person may be a SixM replica owned by another player; the game's network-control natives are stubs in this build"
+            "该载具或人物可能是其他玩家所有的 SixM 复本；本版本游戏的网络控制 native 是空实现"
         }
         Risk::Server => {
-            "SixM or the server sets this itself while you are connected (clock, weather, wanted level, population or time scale)"
+            "连接服务器时，SixM 或服务端会自行设置此项（时钟、天气、通缉等级、人群或时间流速）"
         }
         Risk::Story => {
-            "this row uses story systems (story save, money, bank, garage, leads, missions) that a SixM free-roam session may not run"
+            "此项依赖剧情系统（剧情存档、现金、银行、车库、主角、任务），SixM 自由模式会话可能不运行这些系统"
         }
     }
 }
@@ -198,14 +198,14 @@ pub fn note_apply(id: &str, result: &Result<Option<String>, String>) {
     if let Err(reason) = result
         && detected()
     {
-        crate::knobs::log(&format!("sixm: {id} failed: {reason} [{}]", why(risk(id))));
+        crate::knobs::log(&format!("sixm: {id} 失败：{reason} [{}]", why(risk(id))));
     }
 }
 
 /// The title's thread could not do a request: logged with `sixm:` while SixM is loaded.
 pub fn note_request_failed(request: &str, reason: &str) {
     if detected() {
-        crate::knobs::log(&format!("sixm: request {request} not done: {reason}"));
+        crate::knobs::log(&format!("sixm: 请求 {request} 未完成：{reason}"));
     }
 }
 

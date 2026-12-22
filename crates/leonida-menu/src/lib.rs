@@ -30,6 +30,8 @@ pub mod font;
 #[cfg(windows)]
 pub mod gdi;
 #[cfg(windows)]
+pub mod hid;
+#[cfg(windows)]
 mod gdiplus;
 pub mod input;
 pub mod kit;

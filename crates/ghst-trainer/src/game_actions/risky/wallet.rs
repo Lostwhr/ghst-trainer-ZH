@@ -169,7 +169,7 @@ pub fn check(base: usize, build_ok: bool) {
         }
         verdict
     } else {
-        Err("the Money gate did not pass (see the money gate: lines)".to_owned())
+        Err("没通过金钱开关（见日志里的 money gate: 那几行）".to_owned())
     };
     log(&format!(
         "set cash gate: {}",
@@ -186,8 +186,8 @@ pub fn missing_here(game: &Game) -> Result<(), String> {
     missing(game)?;
     match GATE.get() {
         Some(Ok(())) => Ok(()),
-        Some(Err(why)) => Err(format!("Not in this executable: {why}.")),
-        None => Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => Err(format!("本版本里没有：{why}。")),
+        None => Err("还没好：可执行文件还没检查过。".into()),
     }
 }
 
@@ -281,14 +281,14 @@ impl Game {
     /// # Safety
     /// On the title's thread; the gates passed; `owner` is what [`Game::inventory`] gave.
     unsafe fn cash_items(&self, owner: usize) -> Result<Vec<usize>, String> {
-        let id = super::super::read_u32(owner + 0x0C).ok_or("the inventory's id does not read")?;
-        let storage = mem::read_u64(owner + 0x10).ok_or("the inventory's storage does not read")?;
+        let id = super::super::read_u32(owner + 0x0C).ok_or("读不到背包的 id")?;
+        let storage = mem::read_u64(owner + 0x10).ok_or("读不到背包的存储")?;
         let ready: unsafe extern "win64" fn(u32, u64) -> u32 =
             // SAFETY: signature checked.
             unsafe { std::mem::transmute(self.rva(INVENTORY_READY)) };
         // SAFETY: as the game's balance getter calls it, with the owner's id and storage.
         if unsafe { ready(id, storage) } == 0 {
-            return Err("the inventory is not ready".into());
+            return Err("背包还没准备好".into());
         }
         let definition: unsafe extern "win64" fn(u32) -> usize =
             // SAFETY: signature checked.
@@ -296,7 +296,7 @@ impl Game {
         // SAFETY: takes a currency hash.
         let currency = unsafe { definition(CASH_CURRENCY) };
         if currency == 0 {
-            return Err("the cash currency is not known yet".into());
+            return Err("还不知道现金的货币类型".into());
         }
         let mut scan = Scan {
             lookup: self.rva(ITEM_LOOKUP),
@@ -387,7 +387,7 @@ impl Game {
             NO_LIMIT.store(on, Ordering::Relaxed);
             return Ok(format!(
                 "No wallet limit is already {}: the wallet limit entry holds {current}.",
-                if on { "on" } else { "off" }
+                if on { "开" } else { "关" }
             ));
         };
         if !mem::write(at, &to.to_le_bytes()) {
@@ -396,7 +396,7 @@ impl Game {
         let back = mem::read_u64(at).map(|v| v as i64);
         log(&format!(
             "update {frame}: no wallet limit {}: entry at {at:#x} was {current}, written {to}, reads {back:?}",
-            if on { "on" } else { "off" }
+            if on { "开" } else { "关" }
         ));
         if back != Some(to) {
             return Err(

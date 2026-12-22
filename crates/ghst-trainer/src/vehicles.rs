@@ -1,10 +1,10 @@
-//! The "By model name" page's models: `ghst-trainer-vehicles.txt` beside the DLL, one model name a line
+//! The "By model name" page's models: `ghst-trainer-zh-vehicles.txt` beside the DLL, one model name a line
 //! (`#` starts a comment), else the menu's defaults.
 
 use std::path::Path;
 
 /// The list's name, beside the DLL.
-pub const FILE_NAME: &str = "ghst-trainer-vehicles.txt";
+pub const FILE_NAME: &str = "ghst-trainer-zh-vehicles.txt";
 
 /// The model names in a list's text, in order: words of letters, digits and `_` only (a model's name), each
 /// with what was wrong with the others.
@@ -19,7 +19,7 @@ pub fn parse(text: &str) -> (Vec<String>, Vec<String>) {
         if line.len() <= 64 && line.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             names.push(line.to_ascii_lowercase());
         } else {
-            wrong.push(format!("line {}: {line:?} is not a model name", n + 1));
+            wrong.push(format!("第 {} 行：{line:?} 不是模型名", n + 1));
         }
     }
     (names, wrong)
@@ -52,7 +52,7 @@ mod tests {
         let (names, wrong) =
             parse("# my vehicles\nSanchez\n  airbus  # the plane\n\nnot a name\nfaggio2\n");
         assert_eq!(names, ["sanchez", "airbus", "faggio2"]);
-        assert_eq!(wrong, ["line 5: \"not a name\" is not a model name"]);
+        assert_eq!(wrong, ["第 5 行：\"not a name\" 不是模型名"]);
         assert_eq!(parse(""), (vec![], vec![]));
     }
 

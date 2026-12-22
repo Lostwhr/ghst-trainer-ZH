@@ -1,5 +1,5 @@
 //! What is held on the host: the menu's keys (with one of this process's
-//! windows in front) and the XInput pads.
+//! windows in front), the XInput pads and DualSense pads read over HID.
 
 use std::time::{Duration, Instant};
 
@@ -55,6 +55,9 @@ impl Pads {
             }
             all |= state.Gamepad.wButtons;
         }
+        // A PS5 DualSense on USB/Bluetooth is HID, not XInput: add its buttons
+        // in the same bit layout. Both kinds of pad work side by side.
+        all |= crate::hid::buttons();
         all
     }
 }

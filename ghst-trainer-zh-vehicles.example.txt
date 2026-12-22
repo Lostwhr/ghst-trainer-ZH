@@ -1,0 +1,6 @@
+# GHST Trainer 中文版的额外载具（列在「生成载具」页的最前面，内置列表之后）。
+# 把这个文件改名成 ghst-trainer-zh-vehicles.txt，放在 %LOCALAPPDATA%\victory\mods 里
+# ghst-trainer-zh.dll 旁边，一行一个模型名。# 后面的都是注释。
+# 游戏里没有的名字不会生成任何东西；ghst-trainer-zh.log 里会写明你请求了什么。
+sanchez
+airbus

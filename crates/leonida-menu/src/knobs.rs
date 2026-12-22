@@ -101,7 +101,7 @@ pub fn game() -> Option<&'static GameHook> {
 }
 
 /// Why nothing can be done with the player.
-pub const NO_PLAYER: &str = "Not available: the title's code for the player was not found in this run (see ghst-trainer.log).";
+pub const NO_PLAYER: &str = "不可用：本次运行没有找到游戏里与玩家相关的代码（详见 ghst-trainer-zh.log）。";
 
 static LOG: OnceLock<fn(&str)> = OnceLock::new();
 

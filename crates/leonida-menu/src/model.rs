@@ -174,11 +174,11 @@ pub trait Backend {
 }
 
 /// The start of the note on a row that may not work in this run.
-pub const MAY_NOT_WORK: &str = "May not work here: ";
+pub const MAY_NOT_WORK: &str = "此处可能无效：";
 
 /// Whether a reason is the game still loading (the menu opened before the game's code was set up): no star then.
 fn still_loading(why: &str) -> bool {
-    why.starts_with("Not yet") || why.starts_with("Not available")
+    why.starts_with("尚未就绪") || why.starts_with("不可用")
 }
 
 /// v0.5.8, the owner's rule: no row is greyed out. A row that cannot work in this run (why is Some) gets an orange
@@ -282,7 +282,7 @@ pub struct SearchView {
     pub query: String,
     pub total: usize,
     pub shown: usize,
-    /// "models" or "weapons", for the placeholder and the empty state.
+    /// "载具" or "武器", for the placeholder and the empty state.
     pub noun: &'static str,
 }
 
@@ -877,7 +877,7 @@ impl Menu {
                     // Moved with Left and Right; Enter says how.
                     Kind::Number { .. } | Kind::Choice(_) => {
                         self.message = Some((
-                            "Use Left and Right to change it.".into(),
+                            "用左右键调整这个值。".into(),
                             FooterKind::Help,
                             std::time::Instant::now(),
                         ));
@@ -910,7 +910,7 @@ impl Menu {
         if let Err(why) = backend.available(item.id) {
             // v0.5.8: the row is not greyed out, but what it needs is not there: nothing is called, the footer
             // and the log say why.
-            crate::knobs::log(&format!("menu: {}: pressed, not run: {why}", item.id));
+            crate::knobs::log(&format!("menu: {}：已按下，未执行：{why}", item.id));
             self.message = Some((unsure_note(&why), FooterKind::Warn, now));
             return;
         }
@@ -1105,10 +1105,10 @@ impl Menu {
 }
 
 fn search_noun(title: &str) -> &'static str {
-    if title.eq_ignore_ascii_case("weapons") {
-        "weapons"
+    if title.eq_ignore_ascii_case("武器") {
+        "武器"
     } else {
-        "models"
+        "载具"
     }
 }
 
@@ -1118,14 +1118,14 @@ fn is_segment(options: &[&str]) -> bool {
 
 fn chip_for(item: &Item, backend: &dyn Backend) -> Option<String> {
     if item.id == "ped.yourself" && crate::knobs::yourself_chip() {
-        return Some("Current".into());
+        return Some("当前".into());
     }
     if let Some(hash) = item.id.strip_prefix("ped.")
         && hash.len() == 16
         && let Ok(h) = u64::from_str_radix(hash, 16)
         && crate::knobs::current_ped() == Some(h)
     {
-        return Some("Current".into());
+        return Some("当前".into());
     }
     let _ = backend;
     None
@@ -1245,11 +1245,11 @@ mod tests {
         fn set(&mut self, id: Id, value: Value) -> Result<Option<String>, String> {
             self.done.push((id, value));
             self.values.insert(id, value);
-            Ok(if id == "a" { Some("done".into()) } else { None })
+            Ok(if id == "a" { Some("完成".into()) } else { None })
         }
         fn available(&self, id: Id) -> Result<(), String> {
             if id.starts_with('x') {
-                Err("not yet".into())
+                Err("还没好".into())
             } else {
                 Ok(())
             }
@@ -1412,7 +1412,7 @@ mod tests {
         assert_eq!(b.value("n"), Value::Number(0.0));
         // Enter on a number only says how to change it.
         m.handle(Input::Select, &mut b);
-        assert!(m.view(&b).footer.contains("Left and Right"));
+        assert!(m.view(&b).footer.contains("左右键"));
     }
 
     #[test]
@@ -1442,7 +1442,7 @@ mod tests {
         assert_eq!(m.view(&b).footer, "acts");
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done, [("a", Value::None)]);
-        assert_eq!(m.view(&b).footer, "done");
+        assert_eq!(m.view(&b).footer, "完成");
         m.handle(Input::Down, &mut b);
         let v = m.view(&b);
         // Not available: v0.5.8, not dimmed; an orange star, and the footer says it may not work and why.
@@ -1450,7 +1450,7 @@ mod tests {
         assert!(v.rows[v.highlight].badge.has(Badge::TEST));
         assert_eq!(
             (v.footer.as_str(), v.footer_warns),
-            ("May not work here: not yet", true)
+            ("此处可能无效：还没好", true)
         );
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done.len(), 1, "an unavailable item is not run");

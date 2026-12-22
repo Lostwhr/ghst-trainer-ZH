@@ -40,8 +40,8 @@ impl Kind {
     /// The label at the right of the box's header.
     pub fn label(self) -> &'static str {
         match self {
-            Kind::Vehicle => "Vehicle",
-            Kind::Weapon => "Weapon",
+            Kind::Vehicle => "载具",
+            Kind::Weapon => "武器",
         }
     }
 }

@@ -3,8 +3,8 @@
 //! `%LOCALAPPDATA%\victory\mods`) before the title runs (`apps/{darner,victory}/src/play.rs`, `load_mods`); this
 //! one, on load:
 //!
-//! 1. starts its log, `ghst-trainer.log` beside the DLL ([`log`]);
-//! 2. reads `ghst-trainer.ini` (saved settings, Give loadout's weapons) and keeps the menu's keys and pad buttons
+//! 1. starts its log, `ghst-trainer-zh.log` beside the DLL ([`log`]);
+//! 2. reads `ghst-trainer-zh.ini` (saved settings, Give loadout's weapons) and keeps the menu's keys and pad buttons
 //!    from the title while it is open ([`keys`]);
 //! 3. waits for the loader to map the title and then finds and hooks the title's code ([`hook`],
 //!    [`game_actions`]);
@@ -64,7 +64,7 @@ mod dll {
     fn player_position() -> Result<[f32; 3], String> {
         game_actions::teleports_ready()?;
         game_actions::position()
-            .ok_or_else(|| "Not yet: the player's place has not been read yet.".into())
+            .ok_or_else(|| "还没好：还没读到玩家所在的位置。".into())
     }
 
     /// The title's own teleport places the player once; nothing has to hold it there.
@@ -72,7 +72,7 @@ mod dll {
         game_actions::teleport(to)
     }
 
-    /// `ghst-trainer.ini` beside the DLL: saved settings and Give loadout's weapons (the defaults without it).
+    /// `ghst-trainer-zh.ini` beside the DLL: saved settings and Give loadout's weapons (the defaults without it).
     fn load_config(dir: &std::path::Path) {
         let file = dir.join(leonida_menu::config::FILE_NAME);
         let config = match std::fs::read_to_string(&file) {
@@ -96,7 +96,7 @@ mod dll {
             }
         };
         log(
-            "keys: F4 opens the menu; no action hotkeys (removed in v0.5.3, every action is on its menu row)",
+            "按键：F4 打开菜单；没有动作热键（自 v0.5.3 起移除，所有动作都在菜单行里）",
         );
         if config.old_hotkeys {
             log(&format!(
@@ -121,7 +121,7 @@ mod dll {
         let host = std::env::current_exe()
             .ok()
             .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
-            .unwrap_or_else(|| "an unknown program".into());
+            .unwrap_or_else(|| "未知程序".into());
         log(&format!(
             "ghst-trainer {} loaded from {} into {host} ({})",
             env!("CARGO_PKG_VERSION"),

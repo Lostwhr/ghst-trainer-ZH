@@ -116,7 +116,7 @@ pub fn gate(game: &Game) -> Result<(), String> {
     routine_gate(game)?;
     let st = STATE.lock().unwrap_or_else(|e| e.into_inner());
     match st.as_ref().and_then(|s| s.off.clone()) {
-        Some(why) => Err(format!("Unlocks don't work here: {why}.")),
+        Some(why) => Err(format!("此处无法解锁：{why}。")),
         None => Ok(()),
     }
 }
@@ -275,12 +275,12 @@ impl Game {
                 let line = if st.verify {
                     st.verify = false;
                     if locked.is_empty() {
-                        format!("Unlocks: {} items opened. Open the shop again to see them.", st.opened)
+                        format!("解锁：已开放 {} 项。请重新打开商店查看。", st.opened)
                     } else {
-                        format!("Unlocks: {} opened, {} stayed locked.", st.opened.saturating_sub(locked.len()), locked.len())
+                        format!("解锁：已开放 {} 项，仍有 {} 项锁定。", st.opened.saturating_sub(locked.len()), locked.len())
                     }
                 } else if locked.is_empty() {
-                    "Unlocks: nothing is locked.".to_owned()
+                    "解锁：当前没有锁定的内容。".to_owned()
                 } else {
                     log(&format!("update {frame}: unlock: {} of {} rows locked; opening them", locked.len(), rows.len()));
                     st.phase = Phase::Changing { jobs: locked, at: 0 };
@@ -345,7 +345,7 @@ impl Game {
         log(&format!("unlock: not read this time ({why}); try {} of {TRIES}", st.tries));
         if st.tries >= TRIES {
             let line = format!("the game's lists can't be read ({why})");
-            knobs::notify(format!("Unlocks don't work here: {line}."), true);
+            knobs::notify(format!("此处无法解锁：{line}。"), true);
             st.off = Some(line);
             WORKING.store(false, Ordering::Relaxed);
         } else {

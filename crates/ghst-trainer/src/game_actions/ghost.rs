@@ -432,7 +432,7 @@ impl Game {
             Engine::VehiclePool,
             Engine::EntityMakeRef,
         ]) {
-            return Err(format!("VIper's engine site {site} was not found"));
+            return Err(format!("没找到 VIper 的引擎点位 {site}"));
         }
         let ctor = self.eng(Engine::VehParamsCtor)?;
         let create = self.eng(Engine::CreateVehicleFromParams)?;
