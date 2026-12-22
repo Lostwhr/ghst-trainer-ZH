@@ -37,14 +37,13 @@ const SET_PED_CAN_RAGDOLL: u64 = super::nat::N::SET_PED_CAN_RAGDOLL.hash;
 const GET_PLAYER_VEHICLE: u64 = 0x4696_A1E6_56B0_C1F5;
 const VEHICLE_SEAT_OCCUPANT: u64 = 0x8F49_AC99_44BF_22DD;
 const GET_VEHICLE_MAX_PASSENGERS: u64 = 0xEA19_D1F9_563A_A0E3;
-const SET_VEHICLE_ENGINE_ON: u64 = 0x3465_D187_49B3_05EB;
+pub(super) const SET_VEHICLE_ENGINE_ON: u64 = 0x3465_D187_49B3_05EB;
 const IS_VEHICLE_ENGINE_ON: u64 = 0xD336_13CF_E552_CF8A;
 const MODIFY_VEHICLE_TOP_SPEED: u64 = 0x8B35_3295_CA52_6C73;
 // v0.4.0 fix: VIper's 0xAB0EAE71BC5183FC (`game.rs:2302`) is SKIP_TIME_IN_PLAYBACK_RECORDED_VEHICLE in the NativeDB;
 // SET_VEHICLE_DIRT_LEVEL is 0x116EA2F58A73CB9F.
-const SET_VEHICLE_DIRT_LEVEL: u64 = super::nat::N::SET_VEHICLE_DIRT_LEVEL.hash;
 const GET_ENTITY_HEADING: u64 = 0x91D0_AAF8_3DCF_226A;
-const SET_ENTITY_HEADING: u64 = 0xBA3B_9AE4_30D4_63F9;
+pub(super) const SET_ENTITY_HEADING: u64 = 0xBA3B_9AE4_30D4_63F9;
 const SET_CURRENT_PED_WEAPON: u64 = 0xAB68_83F3_5209_6D4D;
 const DROP_PED_WEAPON: u64 = 0x1ACC_EB7B_C3D6_19F5;
 
@@ -74,7 +73,6 @@ pub enum Feat {
     Power,
     Slow,
     Engine,
-    Repair,
     Boost,
     Flip,
     Waypoint,
@@ -94,11 +92,13 @@ pub const KEEP_EVERY: u64 = 60;
 /// The engine's state as last read (the menu's thread may not call a native).
 static ENGINE_ON: AtomicBool = AtomicBool::new(false);
 
-/// `ghst-trainer-zh.ini`, for the loadout and F5's vehicle.
+/// `ghst-trainer-zh.ini`, for the loadout.
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
 pub fn configure(config: Config) {
     super::viper_port::configure(&config);
+    super::more::start_auto_repair(config.auto_repair);
+    super::more::start_population();
     let _ = CONFIG.set(config);
 }
 
@@ -146,7 +146,6 @@ pub fn feat(id: &str) -> Option<Feat> {
         "player.proof_explosion" => Feat::Proof(2),
         "player.proof_fall" => Feat::Proof(3),
         "player.no_ragdoll" => Feat::NoRagdoll,
-        "vehicle.repair" => Feat::Repair,
         "vehicle.boost" => Feat::Boost,
         "vehicle.flip" => Feat::Flip,
         "vehicle.god" => Feat::VehicleGod,
@@ -251,15 +250,6 @@ pub fn route(f: Feat) -> Need {
         Feat::VehicleGod => need(&VEHICLE_GOD, &[], &[]),
         Feat::Power => need(&VEHICLE_POWER, &[], &[]),
         Feat::Engine => need(&VEHICLE_ENGINE, &[], &[]),
-        Feat::Repair => need(
-            &[
-                N_PED,
-                ("GET_PLAYER_VEHICLE", GET_PLAYER_VEHICLE),
-                ("SET_VEHICLE_DIRT_LEVEL", SET_VEHICLE_DIRT_LEVEL),
-            ],
-            &[E::PedComponent51, E::VehicleFromId, E::VehicleRequestFix],
-            PED_SITE,
-        ),
         Feat::Boost => need(
             &[],
             &[
@@ -321,15 +311,6 @@ pub fn fallback(f: Feat) -> Option<&'static [N]> {
             VEH[1],
             N::GET_ENTITY_ROTATION,
             N::SET_ENTITY_ROTATION,
-        ],
-        Feat::Repair => &[
-            VEH[0],
-            VEH[1],
-            N::SET_VEHICLE_FIXED,
-            N::SET_VEHICLE_ENGINE_HEALTH,
-            N::SET_VEHICLE_BODY_HEALTH,
-            N::SET_VEHICLE_PETROL_TANK_HEALTH,
-            N::SET_VEHICLE_DIRT_LEVEL,
         ],
         _ => return None,
     })
@@ -482,50 +463,17 @@ impl Game {
                 return Err("你不在载具里".into());
             }
             let flags = mem::read_vec(info + eng::VEHICLE_INFO_FLAGS, 1)
-                .ok_or("读不到载具信息")?[0];
+                .ok_or("the vehicle info does not read")?[0];
             if flags & eng::IN_VEHICLE == 0 {
                 return Err("你不在载具里".into());
             }
             let vid = read_u32(info + eng::VEHICLE_INFO_VEHICLE_ID)
-                .ok_or("读不到载具信息")?;
+                .ok_or("the vehicle info does not read")?;
             match veh_of(vid) {
-                0 => Err("载具已经没了".into()),
+                0 => Err("the vehicle is gone".into()),
                 v => Ok(v),
             }
         }
-    }
-
-    /// The `CVehicle` the player is in, by [`Self::my_vehicle_ptr`] first and, when that way finds nothing (the
-    /// ped-component global has not been seen in a running title), by VIper's `GET_PLAYER_VEHICLE` handle turned
-    /// back into the vehicle with `VehicleFromId`.
-    ///
-    /// # Safety
-    /// On the title's thread, from the deferred call.
-    pub(super) unsafe fn my_vehicle_ptr_any(&self) -> Result<usize, String> {
-        // SAFETY: forwarded from this function's contract.
-        let first = match unsafe { self.my_vehicle_ptr() } {
-            Ok(v) => return Ok(v),
-            Err(why) => why,
-        };
-        // SAFETY: forwarded; GET_PLAYER_VEHICLE checked against the seats.
-        let veh = match unsafe { self.my_vehicle() } {
-            Ok(v) => v,
-            Err(why) => return Err(format!("指针路：{first}；句柄路：{why}")),
-        };
-        // SAFETY: the title's function at a site checked by its bytes; it takes an entity id.
-        let of: unsafe extern "win64" fn(u32) -> usize =
-            unsafe { std::mem::transmute(self.eng(Engine::VehicleFromId)?) };
-        for id in [veh[1] as u32, veh[0] as u32] {
-            // SAFETY: as above, with the handle's two slots as the id candidates.
-            let p = unsafe { of(id) };
-            if p != 0 {
-                return Ok(p);
-            }
-        }
-        Err(format!(
-            "指针路：{first}；句柄 {:#x} {:#x} 换不回载具",
-            veh[0], veh[1]
-        ))
     }
 
     /// Does a feature (`on` for a toggle), as VIper's runtime does it.
@@ -653,17 +601,6 @@ impl Game {
                         if now { "开" } else { "关" }
                     ))
                 }
-                Feat::Repair => {
-                    let veh = self.my_vehicle_ptr()?;
-                    let fix: unsafe extern "win64" fn(usize) =
-                        std::mem::transmute(self.eng(Engine::VehicleRequestFix)?);
-                    fix(veh);
-                    let h = self.native(GET_PLAYER_VEHICLE, &[])?;
-                    if h[0] != 0 || h[1] != 0 {
-                        self.native(SET_VEHICLE_DIRT_LEVEL, &[h[0], h[1], f32_slot(0.0)])?;
-                    }
-                    Ok("载具已修理并清洁（效果下一帧生效）".into())
-                }
                 Feat::Flip => {
                     let h = self.my_vehicle()?;
                     let heading = self.native(GET_ENTITY_HEADING, &[h[0], h[1]])?;
@@ -734,7 +671,7 @@ impl Game {
                                 .unwrap_or_else(|why| format!("{h:#010x}: {why}"))
                         })
                         .collect();
-                    Ok(format!("发放装备：{}", lines.join("；")))
+                    Ok(format!("发放装备：{}", lines.join("; ")))
                 }
             }
         }
@@ -800,10 +737,6 @@ impl Game {
                         "载具已翻正（朝向 {:.1}，native）",
                         r[2]
                     ))
-                }
-                Feat::Repair => {
-                    self.repair_natives(vehicle()?)?;
-                    Ok("载具已修理并清洁（native）".into())
                 }
                 _ => Err("no fallback".into()),
             }
@@ -911,7 +844,7 @@ impl Game {
 
 /// The rows and where each goes in this run, for the log.
 pub fn report(game: &Game) -> Vec<String> {
-    let rows: [(&str, Feat); 17] = [
+    let rows: [(&str, Feat); 16] = [
         ("player.ammo", Feat::Ammo),
         ("player.stamina", Feat::Stamina),
         ("player.fast_run", Feat::FastRun),
@@ -920,7 +853,6 @@ pub fn report(game: &Game) -> Vec<String> {
         ("player.proof_explosion", Feat::Proof(2)),
         ("player.proof_fall", Feat::Proof(3)),
         ("player.no_ragdoll", Feat::NoRagdoll),
-        ("vehicle.repair", Feat::Repair),
         ("vehicle.boost", Feat::Boost),
         ("vehicle.god", Feat::VehicleGod),
         ("vehicle.engine", Feat::Engine),
@@ -945,7 +877,7 @@ pub fn report(game: &Game) -> Vec<String> {
                 };
                 format!("{id}: on ({how})")
             }
-            Some(why) => format!("{id}: DIMMED: {why}"),
+            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
         })
         .collect();
     for id in [
@@ -962,7 +894,7 @@ pub fn report(game: &Game) -> Vec<String> {
         let extra = super::viper_port::feat(id).unwrap();
         out.push(match super::viper_port::missing(game, extra) {
             None => format!("{id}: on (VIper port)"),
-            Some(why) => format!("{id}: DIMMED: {why}"),
+            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
         });
     }
     out
@@ -983,7 +915,6 @@ mod tests {
             "player.proof_explosion",
             "player.proof_fall",
             "player.no_ragdoll",
-            "vehicle.repair",
             "vehicle.boost",
             "vehicle.god",
             "vehicle.engine",
@@ -1026,7 +957,6 @@ mod tests {
         assert!(seen.iter().all(|s| *s));
         for f in [
             Feat::Engine,
-            Feat::Repair,
             Feat::Boost,
             Feat::Flip,
             Feat::Waypoint,
@@ -1051,11 +981,6 @@ mod tests {
             assert!(route(f).engine.is_empty(), "{f:?}");
         }
         assert_eq!(route(Feat::Slow).engine, &[Engine::TimeScaleSet]);
-        assert!(
-            route(Feat::Repair)
-                .engine
-                .contains(&Engine::VehicleRequestFix)
-        );
         // The waypoint waits for the ground: the probe and the collision request, and moves through the entity's setter.
         for e in [
             Engine::WaypointMgr,
@@ -1075,7 +1000,7 @@ mod tests {
         assert_eq!(ask(Feat::Proof(2), Value::Bool(false)), Ok(false));
         assert_eq!(value(Feat::Proof(2)), Value::Bool(false));
         assert!(ask(Feat::Ammo, Value::Number(1.0)).is_err());
-        assert_eq!(ask(Feat::Repair, Value::None), Ok(true));
-        assert_eq!(value(Feat::Repair), Value::None);
+        assert_eq!(ask(Feat::Boost, Value::None), Ok(true));
+        assert_eq!(value(Feat::Boost), Value::None);
     }
 }

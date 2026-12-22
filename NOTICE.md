@@ -29,11 +29,12 @@ listed there.
 ## viper-community/viper, GPL-3.0-or-later
 
 <https://github.com/viper-community/viper>. GHST Trainer copies VIper's trainer (`mods/examples/trainer`): its
-pages, rows, numbers (fast run 1.5, slow motion 0.3, boost 50 m/s, more power 50 %, 250 rounds) and hotkeys, moved
-off VIctory's keys. From `crates/viper-layout/src/game.rs`: the engine sites in `crates/leonida-sites/src/engine.rs`
+pages, rows, numbers (fast run 1.5, slow motion 0.3, boost 50 m/s, more power 50 %, 250 rounds) and hotkeys (moved
+off VIctory's keys; removed in v0.5.3). From `crates/viper-layout/src/game.rs`: the engine sites in `crates/leonida-sites/src/engine.rs`
 (names, addresses, bytes and the offsets used with them), the weather names and hashes, and the hashes and argument
 shapes of the script commands in `crates/ghst-trainer/src/game_actions/viper.rs`; from `crates/viper-rt/src/engine.rs`
-and `crates/viper/src/{game,vehicles,ped_state}.rs`: how each row is done (re-written here for this DLL's call
+and `crates/viper/src/{game,vehicles,ped_state}.rs`: how each row is done (v0.5.3's Ghost preview re-writes
+`create_vehicle` and the world insert of `add_entity_to_world_and_wake`, `crates/ghst-trainer/src/game_actions/ghost.rs`) (re-written here for this DLL's call
 path). Files with VIper's material say so in their header.
 
 ## kylepelham / El1xr, GPL-3.0
@@ -94,6 +95,28 @@ No code of VIctory is copied here. The trainer relies on how VIctory loads mods 
 `load_mods`), how it maps the title (`crates/victory-loader/src/windows.rs`, `victory-image-<hash>.dll`) and how it
 reads input (`crates/victory-hle/src/modules/gameinput.rs`).
 
+## worldsmith by worldsmithh (WorldSmithTrainerVI), GPL-3.0-or-later
+
+<https://github.com/worldsmithh/WorldSmithTrainerVI>, commit `ef4f3ca`. No worldsmith code is copied. From v0.4.9
+GHST uses one method of worldsmith's: its "No wallet limit" (`core/src/wallet.rs`), which finds the wallet slot
+`0xF8248DC6` in the cash item definition's table of 16-byte limit entries (table at `+0x40`, count at `+0x48`) and
+lifts the $20,000 there to `0x7FFFFFFF`. GHST re-wrote it in its own code, reaching the definition through the cash
+item it already finds for Set cash.
+
+Also from v0.4.9, two more of worldsmith's methods, re-implemented in GHST's own code:
+- **Injector for the Original CNF** (`tools/ghst-inject.cmd`, `tools/ghst-inject.ps1`), after worldsmith's
+  `tools/cnf-larp-inject.cmd` / `.ps1`: wait for `larp.exe`, then load the DLL into it with `OpenProcess`,
+  `VirtualAllocEx` + `WriteProcessMemory` of the UTF-16 path and `CreateRemoteThread` on `LoadLibraryW`.
+- **Character switch** (`crates/ghst-trainer/src/game_actions/character_swap.rs`), after worldsmith's
+  `core/src/swap.rs`: take over another ped with `CHANGE_PLAYER_TO_PED` (`_0x0AB768C90340657C`); the other lead
+  through `GET_PARTNER_CHARACTER_HASH` -> `VI_GET_PERSISTENT_CHARACTER` -> `_GET_PERSCHAR_PED_INDEX`; nearest
+  living non-story person within 10 m; a ped of a chosen model made beside you; back into your own ped.
+
+worldsmith's `NOTICE.md` asks that any use of its methods credit "worldsmith by worldsmithh"; this section, the
+README, the injector scripts' headers and the file headers of
+`crates/ghst-trainer/src/game_actions/risky/wallet.rs` and `crates/ghst-trainer/src/game_actions/character_swap.rs`
+do.
+
 ## What is not here
 
 No game files, keys, executables, addresses of a run or code of the title are in this repository. The title's
@@ -114,7 +137,7 @@ The same table as [THIRD_PARTY.md](THIRD_PARTY.md) (kept here too, since the rel
 | Project | License | What GHST uses | Where |
 |---|---|---|---|
 | [0x000NULL/vicehook](https://github.com/0x000NULL/vicehook) (ViceHook and ViceMenu), Copyright (c) 2026 Ethan Aldrich | MIT | Which natives ViceMenu calls for each row and with which arguments (`menu/menu.cpp`, lines cited per row), its NativeDB copy `data/natives-1794606036.json` (every v0.4.0 hash and argument count is checked against it; the NativeDB data is CC BY 4.0, see below). Re-written in Rust; no C++ copied. | `crates/ghst-trainer/src/game_actions/{more,fixes,nat}.rs`, `viper.rs` (fallbacks) |
-| [oakboat/gta6master](https://github.com/oakboat/gta6master), Copyright (c) 2026 gta6master contributors | MIT | The money path (offsets, request layout, batches and read-back: `src/player_progress.cpp:96-268`), the attribute rank and statistic hashes (`:17-27, 162-174`), the nitrous part and fill hashes and the breath value (`src/trainer_features.cpp`), SET_PED_CAN_RAGDOLL's hash. Re-written in Rust. | `game_actions/risky.rs`, `more.rs`, `nat.rs` |
+| [oakboat/gta6master](https://github.com/oakboat/gta6master), Copyright (c) 2026 gta6master contributors | MIT | The money path (offsets, request layout, batches and read-back: `src/player_progress.cpp:96-268`), the attribute rank and statistic hashes (`:17-27, 162-174`), the nitrous part and fill hashes and the breath value (`src/trainer_features.cpp`), SET_PED_CAN_RAGDOLL's hash. From v0.4.8: the vehicle categories (Boats, Helicopters, Planes) of `analysis/ps5-vehicle-catalog.csv`, used as facts to sort the Boats and Aircraft tabs. Re-written in Rust. | `game_actions/risky.rs`, `more.rs`, `nat.rs` |
 | [tsuremen2/MandyMenu](https://github.com/tsuremen2/MandyMenu) | GPL-3.0-or-later | The model request before a spawn and the warning not to poll HAS_MODEL_LOADED off a script (`src/spawn.rs:536-552`), the health cheat's handler address (compared in the log only), the game's 6-star cap (`spawn.rs:55`). | `game_actions.rs` (spawn hold), `fixes.rs` |
 | [viper-community/viper](https://github.com/viper-community/viper) | GPL-3.0-or-later | As before (NOTICE.md); its cutscene force path is now also used as Skip cutscene's fallback. | `viper.rs`, `viper_port.rs` |
 | NativeDB (in ViceHook's `data/` and modpapi/scripthook-vi's `names/`) | CC BY 4.0 | Native names, hashes and argument counts for build 1794606036 (1.0.2.1). | `nat.rs` |
@@ -131,3 +154,52 @@ MIT notice (ViceHook, gta6master):
 > SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 > OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
+
+From v0.5.0, more of worldsmith's methods, re-implemented in GHST's own code:
+- **God mode fallback** (`crates/ghst-trainer/src/game_actions/god.rs`), after worldsmith's `set_god`
+  (`core/src/player.rs`): the ped's 19 damage multipliers set to 0 / 1.
+- **Clear wanted level and heat** (`crates/ghst-trainer/src/game_actions/heat.rs`), after worldsmith's `clear_all`
+  (`core/src/wanted.rs`): the same natives in the same order.
+
+From v0.5.1, one more of worldsmith's methods, re-implemented in GHST's own code:
+- **Register vehicle** (`crates/ghst-trainer/src/game_actions/more.rs`, `register_vehicle`), after worldsmith's
+  `garage::legitimize` (`core/src/garage.rs`): the owned decorator `0x05C88851` and `0x2819DF1C` set, `0xEFBEAB71`
+  cleared with `DECOR_SET_BOOL`, then `_0x61DEA2C9752A9062 (vehicle, false)` and
+  `SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER`. worldsmith's inventory record for the car (its garage functions at fixed
+  offsets) is not used: those offsets are not verified for this build.
+
+From v0.5.1, gta6master's `analysis/ps5-vehicle-catalog.csv` (MIT, above) also gives the game class of every
+catalog model (`category_en`, all 24 classes), used as facts to group the Vehicles and Motorbikes tabs
+(`crates/leonida-menu/src/classes.rs`, `GAME_CLASS`).
+
+No GTA Wiki or game picture is in the repository or the release: the preview box reads pictures the player adds in
+`ghst-previews` beside the DLL (ignored by git).
+
+From v0.5.4, one more of worldsmith's methods, re-implemented in GHST's own code:
+- **My cars** (`crates/ghst-trainer/src/game_actions/kit/garage.rs`), after worldsmith's garage reader
+  (`core/src/garage.rs`, read in the fork Zyder99/worldsmith-prone-firing, commit `68bdaec`): the vehicle slots
+  `slotid_vehicle_0` to `39` in the player's inventory, the group and item layout, and the
+  `vehiclespec_<model>_base_spec_item` name. No worldsmith code is copied.
+
+## v0.5.4: Octane (MIT), Kerosene (MIT), kk-nice's PR #18
+
+See [THIRD_PARTY.md](THIRD_PARTY.md): Octane (Copyright (c) 2026 Nihtmaere) for the bank deposit and unlocks,
+Kerosene (Copyright (c) 2026 ACDevkit and the Kerosene contributors) for the fuel natives and part names, ViceHook
+for the part natives, and kk-nice's PR #18 for Teleport to waypoint with the vehicle. All re-written in Rust under
+their MIT notices (quoted in THIRD_PARTY.md).
+
+## v0.5.6: Kerosene (MIT), Traffic and Pedestrians off
+
+Traffic off and Pedestrians off stay off by holding the density natives every update, the ambient vehicle range and
+ambient ped density at 0, and sweeping the ambient cars and people near the player every 400 ms. The method is
+Kerosene's "Density None" (Copyright (c) 2026 ACDevkit and the Kerosene contributors, MIT; its change is akarakalp's
+pull request #111; see THIRD_PARTY.md), re-written in Rust in `crates/ghst-trainer/src/game_actions/population.rs`
+and `viper_port.rs`. ViceHook and VINCO (MIT) were read for the same rows; they only hold the density natives.
+Nothing was copied from any of them.
+
+## v0.5.5: Kerosene (MIT), character swap
+
+The order of the character swap (free the target, switch, reset the new character's flags, handle the old ped) follows
+Kerosene's `switchLead` (Copyright (c) 2026 ACDevkit and the Kerosene contributors, MIT; see THIRD_PARTY.md),
+re-written in Rust in `crates/ghst-trainer/src/game_actions/character_swap.rs`. Octane (MIT) and worldsmith by
+worldsmithh were read for the same part; nothing was copied from them.

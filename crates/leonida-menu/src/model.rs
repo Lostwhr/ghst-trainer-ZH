@@ -173,6 +173,32 @@ pub trait Backend {
     fn available(&self, id: Id) -> Result<(), String>;
 }
 
+/// The start of the note on a row that may not work in this run.
+pub const MAY_NOT_WORK: &str = "此处可能无效：";
+
+/// Whether a reason is the game still loading (the menu opened before the game's code was set up): no star then.
+fn still_loading(why: &str) -> bool {
+    why.starts_with("尚未就绪") || why.starts_with("不可用")
+}
+
+/// v0.5.8, the owner's rule: no row is greyed out. A row that cannot work in this run (why is Some) gets an orange
+/// star, unless the game is only still loading.
+pub fn unsure_badge(badge: Badge, why: Option<&str>) -> Badge {
+    match why {
+        Some(w) if !still_loading(w) => badge.with(Badge::TEST),
+        _ => badge,
+    }
+}
+
+/// The footer note of a row that may not work: the reason, after [MAY_NOT_WORK] unless the game is still loading.
+pub fn unsure_note(why: &str) -> String {
+    if still_loading(why) {
+        why.to_owned()
+    } else {
+        format!("{MAY_NOT_WORK}{why}")
+    }
+}
+
 /// What the player asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Input {
@@ -256,7 +282,7 @@ pub struct SearchView {
     pub query: String,
     pub total: usize,
     pub shown: usize,
-    /// "models" or "weapons", for the placeholder and the empty state.
+    /// "载具" or "武器", for the placeholder and the empty state.
     pub noun: &'static str,
 }
 
@@ -315,6 +341,37 @@ pub struct View {
     pub footer_progress: Option<f32>,
     /// 0-1 fade of a footer message in its last 500 ms.
     pub footer_fade: f32,
+    /// The picture box under the menu, while a vehicle or weapon row is highlighted (Settings > Previews).
+    pub preview: Option<PreviewView>,
+}
+
+/// What the preview box shows: the highlighted spawn row's name and the picture it looks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreviewView {
+    pub kind: crate::picture::Kind,
+    /// The row's label.
+    pub caption: String,
+    /// The picture's file name without extension ([`crate::picture`]).
+    pub key: String,
+}
+
+impl PreviewView {
+    /// The box for `item`, if it is a vehicle or weapon spawn row.
+    pub fn of(item: &Item) -> Option<PreviewView> {
+        use crate::picture::{Kind, slug};
+        let (kind, key) = if let Some(model) = item.id.strip_prefix(crate::tree::MODEL_PREFIX) {
+            (Kind::Vehicle, model.to_ascii_lowercase())
+        } else if item.id.starts_with(crate::tree::WEAPON_PREFIX) {
+            (Kind::Weapon, slug(item.label))
+        } else {
+            return None;
+        };
+        Some(PreviewView {
+            kind,
+            caption: item.label.to_owned(),
+            key,
+        })
+    }
 }
 
 /// The menu: its pages and where the cursor is.
@@ -851,7 +908,10 @@ impl Menu {
     fn apply(&mut self, item: &Item, value: Value, backend: &mut dyn Backend) {
         let now = std::time::Instant::now();
         if let Err(why) = backend.available(item.id) {
-            self.message = Some((why, FooterKind::Warn, now));
+            // v0.5.8: the row is not greyed out, but what it needs is not there: nothing is called, the footer
+            // and the log say why.
+            crate::knobs::log(&format!("menu: {}：已按下，未执行：{why}", item.id));
+            self.message = Some((unsure_note(&why), FooterKind::Warn, now));
             return;
         }
         self.message = match backend.set(item.id, value) {
@@ -905,12 +965,16 @@ impl Menu {
         let rows = listed[c.scroll.min(end)..end]
             .iter()
             .map(|item| {
-                let enabled = item.header || backend.available(item.id).is_ok();
+                // v0.5.8: no row is greyed out. One that cannot work in this run keeps its place, enabled, with an
+                // orange star and a may-not-work note (see [unsure_badge]).
+                let why = (!item.header)
+                    .then(|| backend.available(item.id).err())
+                    .flatten();
                 let chip = chip_for(item, backend);
                 Row {
                     label: item.label.to_owned(),
                     right: right(item, backend.value(item.id)),
-                    enabled,
+                    enabled: true,
                     group_header: item.header,
                     chip,
                     match_ranges: if query.is_empty() {
@@ -918,7 +982,7 @@ impl Menu {
                     } else {
                         match_ranges(item.label, query)
                     },
-                    badge: item.badge,
+                    badge: unsure_badge(item.badge, why.as_deref()),
                 }
             })
             .collect();
@@ -949,7 +1013,7 @@ impl Menu {
                     footer_kind = FooterKind::Help;
                 }
                 Err(why) => {
-                    footer = why;
+                    footer = unsure_note(&why);
                     footer_kind = FooterKind::Warn;
                 }
             },
@@ -976,7 +1040,7 @@ impl Menu {
             if s.query.is_empty() {
                 format!("{} {}", s.total, s.noun)
             } else {
-                format!("{} / {}", s.shown, s.total)
+                format!("{} of {}", s.shown, s.total)
             }
         } else if count == 0 {
             "0 / 0".into()
@@ -1032,12 +1096,16 @@ impl Menu {
             ready: crate::knobs::game_ready(),
             footer_progress,
             footer_fade,
+            preview: crate::knobs::PREVIEWS
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .then(|| self.selected().and_then(PreviewView::of))
+                .flatten(),
         }
     }
 }
 
 fn search_noun(title: &str) -> &'static str {
-    if title == "武器" {
+    if title.eq_ignore_ascii_case("武器") {
         "武器"
     } else {
         "载具"
@@ -1177,11 +1245,11 @@ mod tests {
         fn set(&mut self, id: Id, value: Value) -> Result<Option<String>, String> {
             self.done.push((id, value));
             self.values.insert(id, value);
-            Ok(if id == "a" { Some("done".into()) } else { None })
+            Ok(if id == "a" { Some("完成".into()) } else { None })
         }
         fn available(&self, id: Id) -> Result<(), String> {
             if id.starts_with('x') {
-                Err("not yet".into())
+                Err("还没好".into())
             } else {
                 Ok(())
             }
@@ -1374,12 +1442,16 @@ mod tests {
         assert_eq!(m.view(&b).footer, "acts");
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done, [("a", Value::None)]);
-        assert_eq!(m.view(&b).footer, "done");
+        assert_eq!(m.view(&b).footer, "完成");
         m.handle(Input::Down, &mut b);
         let v = m.view(&b);
-        // Not available: dimmed, and the footer says why.
-        assert!(!v.rows[v.highlight].enabled);
-        assert_eq!((v.footer.as_str(), v.footer_warns), ("not yet", true));
+        // Not available: v0.5.8, not dimmed; an orange star, and the footer says it may not work and why.
+        assert!(v.rows[v.highlight].enabled);
+        assert!(v.rows[v.highlight].badge.has(Badge::TEST));
+        assert_eq!(
+            (v.footer.as_str(), v.footer_warns),
+            ("此处可能无效：还没好", true)
+        );
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done.len(), 1, "an unavailable item is not run");
     }

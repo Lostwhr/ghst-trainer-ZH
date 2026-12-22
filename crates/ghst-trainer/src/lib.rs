@@ -1,11 +1,10 @@
-//! GHST Trainer: VIper's trainer menu, on Mandy's F4 trainer, as a drop-in DLL for VIctory-NVIDIA, Darner (its
-//! renamed successor) and Larp. Each loads every DLL in its mods folder (`%LOCALAPPDATA%\victory\mods`,
-//! `%LOCALAPPDATA%\darner\mods`, or `%LOCALAPPDATA%\larp\mods` and the `mods` folders beside Larp's package and
-//! `larp.exe`, `apps/larp/src/mods.rs`) before the title runs (`apps/{victory,darner}/src/play.rs`, `load_mods`);
-//! this one, on load:
+//! GHST Trainer: VIper's trainer menu, on Mandy's F4 trainer, as a drop-in DLL for VIctory-NVIDIA and Darner (its
+//! renamed successor). Both load every DLL in their mods folder (`%LOCALAPPDATA%\darner\mods`, or
+//! `%LOCALAPPDATA%\victory\mods`) before the title runs (`apps/{darner,victory}/src/play.rs`, `load_mods`); this
+//! one, on load:
 //!
 //! 1. starts its log, `ghst-trainer-zh.log` beside the DLL ([`log`]);
-//! 2. reads `ghst-trainer-zh.ini` (hotkeys, F5's vehicle, F6's weapons) and keeps the menu's keys and pad buttons
+//! 2. reads `ghst-trainer-zh.ini` (saved settings, Give loadout's weapons) and keeps the menu's keys and pad buttons
 //!    from the title while it is open ([`keys`]);
 //! 3. waits for the loader to map the title and then finds and hooks the title's code ([`hook`],
 //!    [`game_actions`]);
@@ -18,6 +17,7 @@
 
 #[cfg(windows)]
 mod game_actions;
+pub mod ghost;
 pub mod hook;
 pub mod imports;
 pub mod init;
@@ -27,6 +27,10 @@ pub mod log;
 mod mem;
 pub mod overlay;
 pub mod place;
+#[cfg(windows)]
+mod single;
+#[cfg(windows)]
+mod sixm;
 pub mod vehicles;
 
 #[cfg(windows)]
@@ -68,7 +72,7 @@ mod dll {
         game_actions::teleport(to)
     }
 
-    /// `ghst-trainer-zh.ini` beside the DLL: the hotkeys, F5's vehicle and F6's weapons (the defaults without it).
+    /// `ghst-trainer-zh.ini` beside the DLL: saved settings and Give loadout's weapons (the defaults without it).
     fn load_config(dir: &std::path::Path) {
         let file = dir.join(leonida_menu::config::FILE_NAME);
         let config = match std::fs::read_to_string(&file) {
@@ -91,8 +95,21 @@ mod dll {
                 leonida_menu::config::Config::default()
             }
         };
-        log(&format!("hotkeys: F4 menu; {}", config.keys.describe()));
-        leonida_menu::hotkeys::configure(config.keys.clone());
+        log(
+            "按键：F4 打开菜单；没有动作热键（自 v0.5.3 起移除，所有动作都在菜单行里）",
+        );
+        if config.old_hotkeys {
+            log(&format!(
+                "{}: its [keys] lines and vehicle are from before v0.5.3 and are ignored",
+                leonida_menu::config::FILE_NAME
+            ));
+        }
+        if config.ignored_menu_keys {
+            log(&format!(
+                "{}: keys that menu rows used to save (spawn_mode, ghost_preview, menu_side, panel_opacity, motion, mission_patches, weapon_pickups) are ignored since v0.5.5; every row starts at its default, and only auto_repair is read and saved",
+                leonida_menu::config::FILE_NAME
+            ));
+        }
         leonida_menu::config::apply(&config, file);
         game_actions::configure(config);
     }
@@ -106,11 +123,17 @@ mod dll {
             .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
             .unwrap_or_else(|| "未知程序".into());
         log(&format!(
-            "ghst-trainer-zh {} loaded from {} into {host} ({})",
+            "ghst-trainer {} loaded from {} into {host} ({})",
             env!("CARGO_PKG_VERSION"),
             dir.display(),
             hook::host_loader(&host)
         ));
+        if !crate::single::claim() {
+            log(
+                "another copy of ghst-trainer is already loaded in this process (for example from a mods folder and from ghst-inject.cmd): this copy does nothing",
+            );
+            return;
+        }
         if !leonida_menu::enabled() {
             log("VICTORY_TRAINER=0: off; nothing of the title or of VIctory is changed");
             return;
@@ -123,7 +146,9 @@ mod dll {
             leonida_menu::tree::set_vehicle_models(&models);
         }
         load_config(&dir);
+        leonida_menu::picture::set_dir(&dir);
         keys::install();
+        crate::sixm::start();
         game_actions::provide();
         knobs::provide_player(PlayerHook {
             ready: game_actions::teleports_ready,

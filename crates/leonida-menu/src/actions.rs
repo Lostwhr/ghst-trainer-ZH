@@ -5,7 +5,7 @@
 //! code on its own thread), and does the teleports through the DLL's
 //! `knobs::PlayerHook`. Without either, [`NotYet`] answers with the reason.
 //!
-//! Modified 2026-11-30 for leonida-trainer: "To Vice City" was removed and the
+//! Modified 2026-11-30 for leonida-trainer: "前往罪恶都市" was removed and the
 //! reason given without the hooks names the DLL's log. Original:
 //! ProjectLeonida/mandy 17d47959, d3d12/crates/leonida-menu/src/actions.rs
 //! (GPL-3.0-or-later).
@@ -44,7 +44,7 @@ impl GameActions for NotYet {
 
 /// How long a teleport from the menu holds the player at its new place.
 const HOLD_MS: u32 = 3000;
-/// "Forward 10 m".
+/// "前进 10 米".
 const HOP_M: f32 = 10.0;
 
 /// The script features through [`NotYet`], and the teleports through the
@@ -73,7 +73,7 @@ impl GameActions for Player {
                 (hook()?.ready)()?;
                 self.saved
                     .map(|_| ())
-                    .ok_or_else(|| "Nothing saved yet: use Save position first.".into())
+                    .ok_or_else(|| "还没有保存位置：请先用「保存位置」。".into())
             }
             _ => NotYet.available(id),
         }
@@ -95,15 +95,15 @@ impl GameActions for Player {
             "teleport.save" => {
                 let here = (hook.position)()?;
                 self.saved = Some(here);
-                Ok(Some(format!("Saved {}.", at(here))))
+                Ok(Some(format!("已保存 {}。", at(here))))
             }
             "teleport.load" => {
-                let to = self.saved.ok_or("Nothing saved yet.")?;
+                let to = self.saved.ok_or("还没有保存位置。")?;
                 (hook.teleport)(to, HOLD_MS).map(Some)
             }
             "teleport.forward" => {
                 let here = (hook.position)()?;
-                let [hx, hy] = (hook.heading)().ok_or("The player's heading is not known.")?;
+                let [hx, hy] = (hook.heading)().ok_or("读不到人物的朝向。")?;
                 let to = [here[0] + hx * HOP_M, here[1] + hy * HOP_M, here[2]];
                 (hook.teleport)(to, HOLD_MS / 3).map(Some)
             }

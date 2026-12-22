@@ -7,20 +7,22 @@
 
 仅限单机。它不包含也不下载任何游戏文件，不会联网。
 
-- 上游原项目：<https://github.com/yrndeen/ghst-trainer>（原名 `yrndeen/leonida-trainer`，旧地址会跳转）
+- 上游原项目：<https://github.com/ghstace/ghst-trainer>（原名 `yrndeen/ghst-trainer`，更早叫 `yrndeen/leonida-trainer`，旧地址会跳转）
 - 本汉化仓库：<https://github.com/Lostwhr/ghst-trainer-ZH>（上游的 fork 分支，仓库名加 `-ZH` 后缀）
 
 ## 关于这个汉化版
 
-这是上游 **v0.4.6** 的简体中文版本，由个人维护，**不是官方仓库**，也不会向上游提交任何代码。
+这是上游 **v0.5.9** 的简体中文版本，由个人维护，**不是官方仓库**，也不会向上游提交任何代码。
 本仓库是上游的 **fork 分支**（GitHub 页面显示 fork 关系），只承载简体中文本地化：上游出新版本时
 手动同步过来，重新翻译新增文案后再发布，不向上游发 PR。
 
-- 菜单里的所有界面文字（页签、行名、帮助说明、底栏提示、置灰原因、设置项、热键说明、初始化进度提示、日志里的解析错误）都已译为简体中文。
+- 菜单里的所有界面文字（页签、行名、帮助说明、底栏提示、置灰原因、设置项、初始化进度提示、日志里的解析错误）都已译为简体中文。
 - **载具、武器、人物的专有名词保留英文原名**，方便和攻略、视频、NativeDB 对照。
 - 配置文件键名、环境变量名、目录名、内部接口**一律未改动**，原来的 `ghst-trainer.ini` 格式与键名完全兼容，旧配置文件可以直接改个文件名继续用。
 - 日志的排查行（`init:`、`spawn:`、`money gate:`、`update {frame}:` 等前缀）沿用上游英文原文，方便对照上游文档和搜索；界面上看到的提示、置灰原因和动作结果都已汉化（这些文字同时也会写进日志，所以日志里会中英混排）。
-- **支持 Larp**：除 VIctory-NVIDIA 与 Darner 外，本版也能被 [Larp](https://github.com/gamingwithhomie/larp) 的原生 mod 加载器加载，认得它映射的 `larp-image-*.dll`。安装位置与注意事项见下面的「配合 Larp 使用」。
+- **支持 Larp**：除 VIctory-NVIDIA 与 Darner 外，本版也能被 [Larp](https://github.com/gamingwithhomie/larp) 及其衍生加载器（含 Vodka）的原生 mod 加载器加载，认得它映射的 `larp-image-*.dll`。安装位置与注意事项见下面的「配合 Larp 使用」。
+- **支持 PS5 手柄直连**：DualSense / DualSense Edge 用 USB 或蓝牙直连即可操作菜单，无需 DS4Windows 或 Steam Input 映射。见「菜单按键」。
+- **自 v0.5.3 起没有动作热键**：F5–F12 及其 Shift 组合全部让给其他 mod（Vodka 占用 F5–F10），所有动作都在菜单行里。旧 ini 的 `[keys]` 行会被安静忽略。
 - 为了能和原版同时存在、互不冲突，文件名都加了 `-zh` 后缀：
 
 | 原版 | 本中文版 |
@@ -41,8 +43,7 @@
 2. 放进 `%LOCALAPPDATA%\victory\mods`（把这串路径粘到资源管理器地址栏；如果没有 `mods` 文件夹就自己建一个）。
    如果你设过 `VICTORY_HOME`，改用 `%VICTORY_HOME%\mods`。
    **如果那里还放着 `leonida-trainer.dll` 或 `ghst-trainer.dll`，请删掉**：多个修改器会同时挂钩游戏。
-3. 可选：把 `ghst-trainer-zh.example.ini` 复制成同目录下的 `ghst-trainer-zh.ini`，用来改热键、F5 生成的载具和
-   F6 发放的武器。
+3. 可选：把 `ghst-trainer-zh.example.ini` 复制成同目录下的 `ghst-trainer-zh.ini`，用来设置「发放整套装备」的武器与弹药、NOS 键，以及 `[risky]` 下的金钱功能开关。
 4. 照常用 VIctory 启动游戏。VIctory 的控制台应当显示 `Mod ghst-trainer-zh loaded (...)`。
 
 **金钱功能默认关闭**，只有在 `ghst-trainer-zh.ini` 的 `[risky]` 段加上 `money = yes`（文件放在 DLL 旁边）才会启用。
@@ -129,27 +130,20 @@ DLL 加载、`larp-image-*.dll` 识别、作弊输入 Hook、特征扫描（18/2
 RB / LB / A / B / Y 在 DualSense 上对应 **R1 / L1 / ×（Cross）/ ○（Circle）/ △（Triangle）**，十字键和呼出组合键
 （R1 + 十字键左）完全一样。菜单会同时读 XInput 手柄和直连的 DualSense，两条路并存、互不覆盖。
 
-## 热键
+## 无动作热键
 
-沿用 VIper 修改器的热键，但避开了 VIctory 自己占用的键（F1、F2、F3、F7、F8、F9、`[`、`]`）。这些热键在菜单关闭时
-也生效、从不向游戏隐藏，可以在 `ghst-trainer-zh.ini` 里改键或关掉。
-
-| GHST 按键 | VIper 的按键 | 作用 |
-|---|---|---|
-| **F5** | F5 | 生成 `ghst-trainer-zh.ini` 里设定的载具（默认 `sanchez`） |
-| **F6** | F6 | 发放 `ghst-trainer-zh.ini` 里设定的武器（默认：Duke 1922、Wortham W-14、Kozlov KZ-59、Fortune & Son Moreland 850、Wortham W-10） |
-| **Shift+F5** | F7 | 清除通缉 |
-| **Shift+F6** | F8 | 永不通缉（开 / 关） |
-| **Shift+F10** | F9 | 无敌（开 / 关；ini 里的键名仍然是 `invincible`） |
-| **F10** | F10 | 生成同伴（在你前方 3 米生成一个人，面向你；复制附近的人或你自己，或用 ini 里的 `companion`） |
-| **F11** | F11 | 生成道具（放在前方 2 米的地面上；复制附近的道具模型，或用 ini 里的 `prop`） |
-| **F12** | F12 | 检视：把修改器当前看到的东西写进日志 |
-| **Shift+F12** | Shift+F12 | 看前方（向前 60 米做一次射线探测；结果在底栏和日志里） |
+自 v0.5.3 起 GHST **没有动作热键**：F5–F12 及 Shift 组合都留给其他 mod（Vodka 用 F5–F10），菜单里的每个动作都是一行。
+只有上面「菜单按键」列出的菜单自身按键，以及 NOS 的按住键（左 Shift，可在 `ghst-trainer-zh.ini` 用 `nos_key` 改），
+会在菜单打开时向游戏隐藏。旧版 ini 里的 `[keys]` 段和 `vehicle` 行会被安静忽略，读到时仅在日志里记一条说明。
 
 ## 菜单里有什么
 
-九个带图标的页签（Pixel 的 Afterimage 布局）：**玩家**、**人物**、**武器**、**载具**、**船只**、**飞机**、**传送**、
-**世界**、**设置**。
+十个带图标的页签（Pixel 的 Afterimage 布局）：**玩家**、**人物**、**武器**、**载具**、**摩托车**、**船只**、**飞机**、
+**传送**、**世界**、**设置**，另有天气、时间、更多载具选项、改装、轮圈、信息、属性、金钱等子页面。
+
+v0.5.x 新增的主要内容：角色切换与扮演最近的人、「把手中枪械改装拉满」、BuckMe 银行存款、车库「我的车」列表与一键生成、
+燃油与速度表、解锁全部汽车配件与武器、载具改装与轮圈、车流与行人密度及清场、传送撤销与「把载具传送到导航点」、
+清理生成的车辆 / 移除追踪器 / 登记载具、自动修复、SixM 多人环境检测与提示。详细的逐行说明见菜单内的帮助文字。
 
 | 页面 | 内容 |
 |---|---|

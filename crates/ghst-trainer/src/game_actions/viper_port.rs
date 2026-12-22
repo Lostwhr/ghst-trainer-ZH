@@ -75,6 +75,8 @@ const COMPANION_DISTANCE_M: f32 = 3.0;
 const PROP_DISTANCE_M: f32 = 2.0;
 const COPY_RADIUS_M: f32 = 80.0;
 const CLEAR_RADIUS: f32 = 60.0;
+/// How near the last vehicle you used a vehicle must stand to be taken for it (the sweep spares it).
+const LAST_RIDE_M: f32 = 3.0;
 const LOOK_DISTANCE_M: f32 = 60.0;
 const MODEL_WAIT: u64 = place::LAND_WAIT;
 const KEEP_EVERY: u64 = 120; // ~2 s, as VIper's trainer re-applies story pins and skip-checkpoint.
@@ -165,7 +167,7 @@ pub fn configure(config: &Config) {
 }
 
 /// What [`Game::patch_skip_checkpoint`] says when no mission's scripts are loaded.
-const NOT_IN_MISSION: &str = "not loaded (not in a mission)";
+const NOT_IN_MISSION: &str = "未加载（不在任务中）";
 /// Whether "waiting" was said (so it is logged once per mission).
 static CP_SAID: AtomicBool = AtomicBool::new(false);
 
@@ -320,7 +322,7 @@ fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 impl Game {
-    fn local_ped(&self) -> Result<usize, String> {
+    pub(super) fn local_ped(&self) -> Result<usize, String> {
         let at = self.eng(Engine::LocalPlayerPed)?;
         let ped = mem::read_u64(at).unwrap_or(0) as usize;
         plausible(ped)
@@ -340,14 +342,14 @@ impl Game {
         mem::read_u64(arch + eng::ARCHETYPE_MODEL_HASH).unwrap_or(0)
     }
 
-    fn heading_of(&self, ent: usize) -> Option<f32> {
+    pub(super) fn heading_of(&self, ent: usize) -> Option<f32> {
         let b = mem::read_vec(ent + eng::ENTITY_FORWARD, 8)?;
         let x = f32::from_le_bytes(b[0..4].try_into().ok()?);
         let y = f32::from_le_bytes(b[4..8].try_into().ok()?);
         Some((-x).atan2(y))
     }
 
-    fn ahead_of(&self, ent: usize, metres: f32) -> Result<[f32; 3], String> {
+    pub(super) fn ahead_of(&self, ent: usize, metres: f32) -> Result<[f32; 3], String> {
         let at = self
             .position_of(ent)
             .ok_or("读不到玩家的位置")?;
@@ -368,7 +370,7 @@ impl Game {
         })
     }
 
-    fn pool_live(&self, site: Engine) -> Result<Vec<usize>, String> {
+    pub(super) fn pool_live(&self, site: Engine) -> Result<Vec<usize>, String> {
         let p = self.pool_ptr(site)?;
         let storage = mem::read_u64(p + eng::pool::STORAGE).unwrap_or(0) as usize;
         let stride = read_u32(p + eng::pool::STRIDE).unwrap_or(0) as usize;
@@ -379,9 +381,16 @@ impl Game {
             return Err("a pool's storage did not read".into());
         }
         let mut out = Vec::new();
+        // One read for every slot's flags (the sweep of v0.5.6 runs this a few times a second); a slot at a time if
+        // that read fails.
+        let bulk = mem::read_vec(flags, 4 * cap);
         for i in 0..cap {
-            let Some(f) = read_u32(flags + 4 * i) else {
-                continue;
+            let f = match bulk.as_deref().and_then(|b| b.get(4 * i..4 * i + 4)) {
+                Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+                None => match read_u32(flags + 4 * i) {
+                    Some(f) => f,
+                    None => continue,
+                },
             };
             if mask & !f == 0 {
                 out.push(storage + stride * i);
@@ -390,7 +399,7 @@ impl Game {
         Ok(out)
     }
 
-    fn lookup_model(&self, hash: u64) -> Result<(u32, u8), String> {
+    pub(super) fn lookup_model(&self, hash: u64) -> Result<(u32, u8), String> {
         let at = self.eng(Engine::GetArchetypeFromHash)?;
         let mut id = archetype::INVALID_MODEL_ID;
         // SAFETY: the game's function at a site checked by its bytes.
@@ -401,7 +410,7 @@ impl Game {
                 )(hash, &raw mut id, 0)
             };
         if arch == 0 || id & archetype::INVALID_MODEL_ID == archetype::INVALID_MODEL_ID {
-            return Err("unknown model".into());
+            return Err("未知型号".into());
         }
         let kind = mem::read_vec(arch + archetype::MODEL_TYPE, 1)
             .map(|b| b[0] & archetype::MODEL_TYPE_MASK)
@@ -409,7 +418,7 @@ impl Game {
         Ok((id, kind))
     }
 
-    fn model_id_loaded(&self, id: u32) -> Result<bool, String> {
+    pub(super) fn model_id_loaded(&self, id: u32) -> Result<bool, String> {
         let at = self.eng(Engine::HasModelLoaded)?;
         // SAFETY: the game's function at a site checked by its bytes.
         let loaded =
@@ -749,8 +758,267 @@ impl Game {
         Ok(line)
     }
 
+    /// Traffic and Pedestrians off: removes the ambient cars and people between [population::KEEP_NEAR_M] and
+    /// [population::SWEEP_RADIUS_M] of the player that a sweep first saw at least [population::MIN_AGE] ago, at most
+    /// [population::MAX_VEHICLES_PER_SWEEP] vehicles and [population::MAX_PEDS_PER_SWEEP] people a time, within
+    /// [population::SWEEP_BUDGET]. Method: Kerosene's Density None sweep (MIT, src/world.cpp, from akarakalp's pull
+    /// request #111) and its deleteEntity (src/game.cpp): the script natives, each entity made the script's own and
+    /// checked to exist, a vehicle's people before the vehicle. v0.5.6 used the engine's raw delete functions here
+    /// instead; under LARP that took drivers out of moving cars (see [population]).
+    ///
+    /// Never touched: you, your vehicle and the one you last used, anything GHST made, the story character a swap
+    /// left beside you, anything that is not ambient, a vehicle with a non-random occupant or a player in it, a
+    /// vehicle that is attached or towed, a ped in or getting into a vehicle (its vehicle's turn takes it).
+    ///
+    /// # Safety
+    /// On the game's thread, from the deferred call.
+    pub(super) unsafe fn sweep_population(
+        &self,
+        traffic_off: bool,
+        peds_off: bool,
+    ) -> Result<super::population::Swept, String> {
+        use super::nat::N;
+        use super::population as pop;
+        let started = Instant::now();
+        // Every native the sweep calls, before anything is done: a build without one removes nothing.
+        for n in [
+            N::DOES_ENTITY_EXIST,
+            N::SET_ENTITY_AS_MISSION_ENTITY,
+            N::DELETE_PED,
+            N::DELETE_VEHICLE,
+            N::GET_PED_IN_VEHICLE_SEAT,
+            N::IS_PED_A_PLAYER,
+            N::IS_ENTITY_ATTACHED,
+            N::GET_VEHICLE_PED_IS_USING,
+        ] {
+            if self.natives.find(n.hash).is_none() {
+                return Err(format!(
+                    "the game's native {} was not found, so nothing is removed",
+                    n.name
+                ));
+            }
+        }
+        crate::log::breadcrumb("sweep: start (your ped, position and vehicle)");
+        let player = self.local_ped()?;
+        let center = self
+            .position_of(player)
+            .ok_or("读不到玩家的位置")?;
+        let keep = self.player_vehicle_ptr().unwrap_or(0);
+        // A car you drove stays yours after you get out: every vehicle you are seen in is remembered, and the one
+        // the game names as the last you used (where it stands now) is spared too.
+        if let Some(id) = self.entity_id(keep).filter(|_| keep != 0) {
+            pop::mark_ours(keep, id);
+        }
+        let last_ride = unsafe {
+            self.ped_h()
+                .ok()
+                .and_then(|me| self.vehicle_h(me))
+                .and_then(|v| self.coords_of(v).ok())
+        };
+        let is_last_ride = |e: usize| {
+            last_ride.is_some_and(|spot| {
+                self.position_of(e)
+                    .is_some_and(|p| dist(p, spot) <= LAST_RIDE_M)
+            })
+        };
+        let in_ring = |e: usize| self.position_of(e).is_some_and(|p| pop::in_ring(center, p));
+        let spared = |e: usize| {
+            e == player || e == keep || self.entity_id(e).is_some_and(|id| pop::is_ours(e, id))
+        };
+        let occupied = unsafe {
+            std::mem::transmute::<usize, unsafe extern "win64" fn(u32) -> bool>(
+                self.eng(Engine::VehicleNonrandomOccupant)?,
+            )
+        };
+        let deletable = unsafe {
+            std::mem::transmute::<
+                usize,
+                unsafe extern "win64" fn(usize, u8, u8, u8, u8, u8, u8) -> bool,
+            >(self.eng(Engine::PedCanBeDeleted)?)
+        };
+        let yes = |n: N, h: [u64; 2]| {
+            // SAFETY: forwarded; each takes one entity and answers a bool.
+            unsafe { self.call(n, &h) }.is_ok_and(|r| r[0] & 0xFF != 0)
+        };
+        let exists = |h: [u64; 2]| h != [0, 0] && yes(N::DOES_ENTITY_EXIST, h);
+        // Kerosene's deleteEntity: the script's own first, then the delete (which clears the reference it is given).
+        // v0.5.9: a breadcrumb before each of the two natives, so a crash names the step.
+        let remove = |h: [u64; 2], delete: N| {
+            let mut r = h;
+            // SAFETY: forwarded; (entity, true, true), then the address of the 16-byte reference.
+            unsafe {
+                crate::log::breadcrumb(&format!(
+                    "sweep: SET_ENTITY_AS_MISSION_ENTITY before {}",
+                    delete.name
+                ));
+                let _ = self.call(N::SET_ENTITY_AS_MISSION_ENTITY, &[h[0], h[1], 1, 1]);
+                crate::log::breadcrumb(&format!("sweep: {}", delete.name));
+                let _ = self.call(delete, &[r.as_mut_ptr() as u64]);
+            }
+            !exists(h)
+        };
+        let hidden = super::character_swap::hidden_ref();
+        let checked_max = (pop::MAX_CHECKED_PER_SWEEP / 2) as usize;
+        let mut out = pop::Swept::default();
+
+        // Everything is picked before anything is deleted; only the ones a sweep saw [MIN_AGE] ago or more.
+        crate::log::breadcrumb("sweep: reading the ped and vehicle pools");
+        let mut people = Vec::new();
+        if peds_off {
+            for p in self.pool_live(Engine::PedPool)? {
+                if people.len() >= checked_max {
+                    break;
+                }
+                if spared(p) || !in_ring(p) || !unsafe { self.is_ambient(p) } {
+                    continue;
+                }
+                let Some(id) = self.entity_id(p) else {
+                    continue;
+                };
+                // The pointer path names a ped's vehicle where it reads (not under LARP); the handle check below
+                // covers the rest.
+                if !pop::old_enough(p, id, started)
+                    || self.ped_vehicle_ptr(p).is_some()
+                    || hidden.is_some_and(|h| self.script_ref(p).is_ok_and(|r| r == h))
+                {
+                    continue;
+                }
+                people.push(p);
+            }
+        }
+        let mut cars = Vec::new();
+        if traffic_off {
+            for v in self.pool_live(Engine::VehiclePool)? {
+                if cars.len() >= checked_max {
+                    break;
+                }
+                if spared(v) || !in_ring(v) || is_last_ride(v) || !unsafe { self.is_ambient(v) } {
+                    continue;
+                }
+                let Some(id) = self.entity_id(v) else {
+                    continue;
+                };
+                if !pop::old_enough(v, id, started) || unsafe { occupied(id) } {
+                    continue;
+                }
+                cars.push(v);
+            }
+        }
+
+        if !people.is_empty() {
+            crate::log::breadcrumb(&format!(
+                "sweep: removing up to {} people on foot (of {} picked)",
+                pop::MAX_PEDS_PER_SWEEP,
+                people.len()
+            ));
+        }
+        for p in people {
+            if out.peds >= pop::MAX_PEDS_PER_SWEEP {
+                break;
+            }
+            if pop::over_budget(started, Instant::now()) {
+                out.out_of_time = true;
+                break;
+            }
+            crate::log::breadcrumb(
+                "sweep: a person on foot: can it be deleted, does it exist, is it a player, is it in a vehicle",
+            );
+            if !unsafe { deletable(p, 0, 0, 0, 0, 0, 0) } {
+                continue;
+            }
+            let Ok(h) = self.script_ref(p) else {
+                continue;
+            };
+            // In or getting into a vehicle (GET_VEHICLE_PED_IS_USING): its vehicle's turn takes it with the vehicle.
+            if !exists(h) || yes(N::IS_PED_A_PLAYER, h) || unsafe { self.vehicle_h(h) }.is_some() {
+                continue;
+            }
+            if remove(h, N::DELETE_PED) {
+                out.peds += 1;
+            }
+        }
+
+        if !cars.is_empty() && !out.out_of_time {
+            crate::log::breadcrumb(&format!(
+                "sweep: removing up to {} vehicles and the people in them (of {} picked)",
+                pop::MAX_VEHICLES_PER_SWEEP,
+                cars.len()
+            ));
+        }
+        'cars: for v in cars {
+            if out.vehicles >= pop::MAX_VEHICLES_PER_SWEEP || out.out_of_time {
+                break;
+            }
+            if pop::over_budget(started, Instant::now()) {
+                out.out_of_time = true;
+                break;
+            }
+            crate::log::breadcrumb(
+                "sweep: a vehicle: does it exist, is it attached, who is in its seats (GET_PED_IN_VEHICLE_SEAT)",
+            );
+            let Ok(h) = self.script_ref(v) else {
+                continue;
+            };
+            if !exists(h) {
+                continue;
+            }
+            if yes(N::IS_ENTITY_ATTACHED, h) {
+                out.kept += 1;
+                continue;
+            }
+            let mut inside: Vec<[u64; 2]> = Vec::new();
+            for seat in pop::SEATS {
+                // SAFETY: forwarded; GET_PED_IN_VEHICLE_SEAT (vehicle, seat).
+                let Ok(r) = (unsafe {
+                    self.call(
+                        N::GET_PED_IN_VEHICLE_SEAT,
+                        &[h[0], h[1], seat as u32 as u64],
+                    )
+                }) else {
+                    continue;
+                };
+                let occupant = [r[0], r[1]];
+                if !exists(occupant) || inside.contains(&occupant) {
+                    continue;
+                }
+                if yes(N::IS_PED_A_PLAYER, occupant) {
+                    out.kept += 1;
+                    continue 'cars;
+                }
+                inside.push(occupant);
+            }
+            for occupant in &inside {
+                remove(*occupant, N::DELETE_PED);
+            }
+            // A vehicle is never deleted with someone still in it.
+            if inside.iter().any(|o| exists(*o)) {
+                out.kept += 1;
+                continue;
+            }
+            out.peds += inside.len() as u32;
+            if remove(h, N::DELETE_VEHICLE) {
+                out.vehicles += 1;
+            }
+        }
+        crate::log::breadcrumb(&format!(
+            "sweep: done ({} vehicles, {} people removed, {} left, {} µs{})",
+            out.vehicles,
+            out.peds,
+            out.kept,
+            started.elapsed().as_micros(),
+            if out.out_of_time { ", out of time" } else { "" }
+        ));
+        pop::prune_seen(Instant::now());
+        Ok(out)
+    }
+
     fn player_vehicle_ptr(&self) -> Option<usize> {
         let ped = self.local_ped().ok()?;
+        self.ped_vehicle_ptr(ped)
+    }
+
+    /// The vehicle a ped sits in, from its vehicle info (the engine's own pointer); None on foot or if it did not read.
+    fn ped_vehicle_ptr(&self, ped: usize) -> Option<usize> {
         let get = self.eng(Engine::PedComponent51).ok()?;
         let comp = unsafe {
             std::mem::transmute::<usize, unsafe extern "win64" fn(usize) -> usize>(get)(ped)
@@ -810,7 +1078,7 @@ impl Game {
         ];
         let status = unsafe { self.native(GET_SHAPE_TEST_RESULT, &r) }?[0] as i32;
         let text = if status != 2 || hit == 0 {
-            "Nothing ahead".into()
+            "前方没有东西".into()
         } else {
             let pos = [end.0[0], end.0[1], end.0[2]];
             let d = dist(pos, eye);
@@ -1016,7 +1284,7 @@ impl Game {
         best.map(|(e, _)| e)
     }
 
-    unsafe fn create_ped(
+    pub(super) unsafe fn create_ped(
         &self,
         model_id: u32,
         at: [f32; 3],
@@ -1088,6 +1356,13 @@ impl Game {
                     };
                 }
             }
+        }
+        if ped != 0
+            && plausible(ped)
+            && let Some(id) = self.entity_id(ped)
+        {
+            // v0.5.6: a ped GHST made (companion, swapped-in character) is never swept as ambient.
+            super::population::mark_ours(ped, id);
         }
         (ped != 0 && plausible(ped))
             .then_some(ped)
@@ -1186,7 +1461,7 @@ impl Game {
             return Err(patches_off());
         }
         let status = self.patch_skip_checkpoint(on)?;
-        // v0.4.0 fix: v0.3.1 compared the status with "not loaded" while it is "not loaded (not in a mission)"; the
+        // v0.4.0 fix: v0.3.1 compared the status with "not loaded" while it is "未加载（不在任务中）"; the
         // toggle now says plainly that it waits, and stays on to be applied when a mission's scripts load.
         SKIP_CP.store(on, Ordering::Relaxed);
         CP_SAID.store(status == NOT_IN_MISSION, Ordering::Relaxed);

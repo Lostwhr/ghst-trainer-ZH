@@ -14,10 +14,10 @@ use std::time::Instant;
 
 use leonida_menu::knobs;
 use leonida_menu::model::Value;
-use leonida_menu::tree::{ATTRIBUTE_LABELS, GRAVITY_LABELS, POPULATION_LABELS, WEAPON_SETS};
+use leonida_menu::tree::{ATTRIBUTE_LABELS, GRAVITY_LABELS, LEVEL_LABELS, WEAPON_SETS};
 
 use super::nat::{self, N, f, out_f, out_i, out_v3, v3};
-use super::{Game, joaat};
+use super::{Game, joaat, population};
 use crate::log::line as log;
 
 /// An entity reference: two slots.
@@ -63,26 +63,33 @@ pub enum M {
     Juggernaut,
     JuggernautStrength,
     Nitrous,
+    /// Trainer-spawned vehicles come out clean (default on).
+    SpawnClean,
+    RemoveTracker,
+    Register,
     // Teleport.
     Forward50,
     Up10,
     Down10,
-    NearestVehicle,
     GoOther,
     BringOther,
     Save(usize),
     Load(usize),
     // World.
     Sunrise,
+    /// World > Traffic level (v0.5.5): Low, Medium or High.
     Traffic,
+    /// World > Pedestrian level (v0.5.5): Low, Medium or High.
     Peds,
-    NoNpcs,
+    /// World > Traffic (v0.5.5): on by default; off means no traffic.
+    TrafficOn,
+    /// World > Pedestrians (v0.5.5): on by default; off means no random people.
+    PedsOn,
     NoCops,
     NoTrains,
     NoBoats,
     PedsFlee,
     Gravity,
-    Population,
     Rain,
     Wind,
     ClearEffects,
@@ -95,29 +102,12 @@ pub enum M {
 }
 
 /// Customize rows no native of this game's table can do: shown dimmed, with why.
-pub const NO_NATIVE: &str = "这个游戏里没有：GTA VI 的 native 表（NativeDB，1.0.2.1 版共 6829 个 native）里没有对应的设置函数（没有车辆颜色、改装、贴膜或轮毂的 native）。";
-
-/// The neon rows: v0.4.2's single Neon toggle called SUPPRESS_NEONS_ON_VEHICLE (inferred-medium), which hides neons
-/// and cannot turn one on, so "Neon on" did nothing visible. The table has no native to turn a zone (front, sides,
-/// rear) on or to set a neon colour; VIper's `Vehicle::set_neon_color` is only an open feature request
-/// (`README.md`, "Requesting Missing VIper APIs"), and gta6master, KillianG and fro-trainer have no neon at all.
-pub const NO_NEON: &str = "这个游戏里还没有：GTA VI 的 native 表（NativeDB，1.0.2.1 版共 6829 个 native）里没有开启霓虹区（前、侧、后）或设置霓虹颜色的 native，能参考的修改器也都没有。验证之前一直灰显。";
-
-/// The old headlight tint row: `_SET_LIGHTS_COLOR_FOR_ENTITY` (NativeDB confidence "guide") sets the lights' colour,
-/// not neon. v0.4.2's log ends right after the fifth change (Black, Red, Orange, Yellow, Green) with the game gone.
-pub const NO_LIGHT_COLOUR: &str = "Dimmed: this row set the headlight colour (not neon) through _SET_LIGHTS_COLOR_FOR_ENTITY, a native the NativeDB only guesses (confidence \"guide\"), and the game crashed after its fifth use in v0.4.2. Not called until it is verified.";
+pub const NO_NATIVE: &str = "灰显：本作目前没有已验证的实现方式。";
 
 /// Why a Customize row is dimmed, if it is: no native in this game, or a native not yet verified.
-pub fn no_native_why(id: &str) -> Option<&'static str> {
-    match id {
-        "custom.neon_front" | "custom.neon_sides" | "custom.neon_rear" | "custom.neon_colour" => {
-            Some(NO_NEON)
-        }
-        "custom.light_colour" => Some(NO_LIGHT_COLOUR),
-        "custom.max_all" | "custom.wheels" | "custom.primary" | "custom.secondary"
-        | "custom.random" | "custom.stock" | "custom.tint" => Some(NO_NATIVE),
-        _ => None,
-    }
+pub fn no_native_why(_id: &str) -> Option<&'static str> {
+    // v0.5.5: no Customize row is dimmed any more; each goes to the kit module's best available method.
+    None
 }
 
 /// Whether `id` is a Customize row with no native (or none verified).
@@ -169,10 +159,12 @@ pub fn feat(id: &str) -> Option<M> {
         "more.juggernaut" => M::Juggernaut,
         "more.juggernaut_strength" => M::JuggernautStrength,
         "more.nitrous" => M::Nitrous,
+        "more.veh_spawn_clean" => M::SpawnClean,
+        "more.veh_remove_tracker" => M::RemoveTracker,
+        "more.veh_register" => M::Register,
         "more.tp_fwd50" => M::Forward50,
         "more.tp_up" => M::Up10,
         "more.tp_down" => M::Down10,
-        "more.tp_nearest_vehicle" => M::NearestVehicle,
         "more.tp_other" => M::GoOther,
         "more.bring_other" => M::BringOther,
         "more.tp_save2" => M::Save(0),
@@ -180,15 +172,15 @@ pub fn feat(id: &str) -> Option<M> {
         "more.tp_save3" => M::Save(1),
         "more.tp_load3" => M::Load(1),
         "more.sunrise" => M::Sunrise,
-        "more.traffic" => M::Traffic,
-        "more.peds" => M::Peds,
-        "more.no_npcs" => M::NoNpcs,
+        "more.traffic_level" => M::Traffic,
+        "more.peds_level" => M::Peds,
+        "more.traffic_on" => M::TrafficOn,
+        "more.peds_on" => M::PedsOn,
         "more.no_cops" => M::NoCops,
         "more.no_trains" => M::NoTrains,
         "more.no_boats" => M::NoBoats,
         "more.peds_flee" => M::PedsFlee,
         "more.gravity" => M::Gravity,
-        "more.population" => M::Population,
         "more.rain" => M::Rain,
         "more.wind" => M::Wind,
         "more.clear_effects" => M::ClearEffects,
@@ -204,6 +196,25 @@ pub fn feat(id: &str) -> Option<M> {
 }
 
 const PED: N = N::PLAYER_PED_ID;
+/// What a clean calls ([`Game::clean_vehicle`]), besides finding the vehicle.
+const CLEAN: [N; 9] = [
+    N::IS_VEHICLE_STOLEN,
+    N::IS_VEHICLE_SPRAYABLE,
+    N::GET_VEHICLE_DOOR_LOCK_STATUS,
+    N::VEHICLE_PART_IN,
+    N::SET_VEHICLE_IS_STOLEN,
+    N::SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER,
+    N::SET_VEHICLE_DOORS_LOCKED,
+    N::VEHICLE_PART_REMOVE,
+    N::GET_CLOSEST_VEHICLE,
+];
+/// What Register vehicle calls besides the clean (v0.5.1).
+const REGISTER: [N; 4] = [
+    N::DECOR_SET_BOOL,
+    N::DECOR_GET_BOOL,
+    N::DECOR_EXIST_ON,
+    N::VEHICLE_LEGIT_FLAG,
+];
 const VEH: [N; 2] = [N::PLAYER_PED_ID, N::GET_VEHICLE_PED_IS_USING];
 const PLACE: [N; 4] = [
     N::PLAYER_PED_ID,
@@ -263,6 +274,7 @@ pub fn natives(m: M) -> Vec<N> {
             N::SET_VEHICLE_BODY_HEALTH,
             N::SET_VEHICLE_PETROL_TANK_HEALTH,
             N::SET_VEHICLE_DIRT_LEVEL,
+            N::SET_ENTITY_INVINCIBLE,
         ]),
         M::VehInvisible => v(&[N::SET_ENTITY_VISIBLE]),
         M::Seatbelt => p(&[N::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE]),
@@ -281,7 +293,7 @@ pub fn natives(m: M) -> Vec<N> {
         M::Power => v(&[N::SET_VEHICLE_CHEAT_POWER_INCREASE]),
         M::SpeedLimit => v(&[N::SET_VEHICLE_MAX_SPEED]),
         M::Dirt => v(&[N::SET_VEHICLE_DIRT_LEVEL]),
-        M::EnterNearest | M::NearestVehicle => p(&[
+        M::EnterNearest => p(&[
             N::GET_ENTITY_COORDS,
             N::GET_CLOSEST_VEHICLE,
             N::SET_PED_INTO_VEHICLE,
@@ -302,6 +314,8 @@ pub fn natives(m: M) -> Vec<N> {
             N::SET_VEHICLE_FORWARD_SPEED,
         ]),
         M::Nitrous => v(&[N::VEHICLE_PART_ADD, N::NITRO_FILL]),
+        M::SpawnClean | M::RemoveTracker => v(&CLEAN),
+        M::Register => v(&[&CLEAN[..], &REGISTER[..]].concat()),
         M::Forward50 | M::Up10 | M::Down10 => PLACE.to_vec(),
         M::GoOther => [
             PLACE.as_slice(),
@@ -321,18 +335,13 @@ pub fn natives(m: M) -> Vec<N> {
             N::SET_PED_DENSITY_MULTIPLIER_THIS_FRAME,
             N::SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME,
         ],
-        M::NoNpcs => [natives(M::Traffic), natives(M::Peds)].concat(),
+        M::TrafficOn => natives(M::Traffic),
+        M::PedsOn => natives(M::Peds),
         M::NoCops => vec![N::SET_CREATE_RANDOM_COPS],
         M::NoTrains => vec![N::SET_RANDOM_TRAINS],
         M::NoBoats => vec![N::SET_RANDOM_BOATS],
         M::PedsFlee => p(&[N::SET_ALL_RANDOM_PEDS_FLEE_THIS_FRAME]),
         M::Gravity => vec![N::SET_GRAVITY_LEVEL],
-        M::Population => [
-            natives(M::Traffic),
-            natives(M::Peds),
-            vec![N::GET_ENTITY_COORDS, N::CLEAR_AREA],
-        ]
-        .concat(),
         M::Rain => vec![N::SET_RAIN],
         M::Wind => vec![N::SET_WIND_SPEED],
         M::ClearEffects => vec![N::CLEAR_TIMECYCLE_MODIFIER],
@@ -351,7 +360,7 @@ pub fn natives(m: M) -> Vec<N> {
 pub fn missing_of(game: &Game, list: &[N]) -> Option<String> {
     list.iter()
         .find(|n| game.natives.find(n.hash).is_none())
-        .map(|n| format!("这个可执行文件里没有：找不到游戏的 native {}（这一行会保持灰显；详见 ghst-trainer-zh.log）。", n.name))
+        .map(|n| format!("本版本里没有：找不到游戏的 native {}（此项可能无效：按下不会调用任何东西；详见 ghst-trainer-zh.log）。", n.name))
 }
 
 pub fn missing(game: &Game, m: M) -> Option<String> {
@@ -376,8 +385,49 @@ static SAVED: Mutex<[Option<[f32; 3]>; 2]> = Mutex::new([None, None]);
 const JUGGER_LOG_MAX: u32 = 8;
 static JUGGER_LOGS: AtomicU32 = AtomicU32::new(0);
 static JUGGER_ERRS: AtomicU32 = AtomicU32::new(0);
+/// How many failed traffic / pedestrian sweeps the log shows in one run (a sweep runs a few times a second).
+const SWEEP_ERR_LOG_MAX: u32 = 5;
+static SWEEP_ERRS: AtomicU32 = AtomicU32::new(0);
+/// v0.5.8: when auto repair last repaired (it repairs at most every [REPAIR_EVERY]).
+static LAST_REPAIR: Mutex<Option<Instant>> = Mutex::new(None);
+const REPAIR_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+/// v0.5.8: a vehicle below this much of 1000 health (body, engine or fuel tank) counts as damaged.
+const DAMAGED_BELOW: f32 = 990.0;
+/// v0.5.9: whether Traffic / Pedestrians were off on the last update (a breadcrumb marks the update they go off).
+static TRAFFIC_WAS_OFF: AtomicBool = AtomicBool::new(false);
+static PEDS_WAS_OFF: AtomicBool = AtomicBool::new(false);
+
+/// Whether a row is off now but was not off on the last update (and notes the state for the next one).
+fn went_off(was_off: &AtomicBool, off: bool) -> bool {
+    let was = was_off.swap(off, Ordering::Relaxed);
+    off && !was
+}
+
+/// Whether auto repair may repair now: never yet, or [REPAIR_EVERY] since the last time (then counted as done).
+fn repair_due(now: Instant) -> bool {
+    let mut last = LAST_REPAIR.lock().unwrap_or_else(|e| e.into_inner());
+    if last.is_some_and(|at| now.saturating_duration_since(at) < REPAIR_EVERY) {
+        return false;
+    }
+    *last = Some(now);
+    true
+}
+
+/// Whether healths read as damaged: any below [DAMAGED_BELOW] or not a number; with none read, damaged (so a build
+/// without the readers still repairs, at most every [REPAIR_EVERY]).
+fn damaged(healths: &[Option<f32>]) -> bool {
+    let read: Vec<f32> = healths.iter().flatten().copied().collect();
+    read.is_empty() || read.iter().any(|h| !h.is_finite() || *h < DAMAGED_BELOW)
+}
 static JUGGER: Mutex<(f32, Vec<(H, u64)>)> = Mutex::new((0.0, Vec::new()));
 static JUMPED: AtomicBool = AtomicBool::new(false);
+/// Clean spawned cars: on until the menu turns it off.
+static SPAWN_CLEAN: AtomicBool = AtomicBool::new(true);
+
+/// Whether trainer-spawned vehicles are cleaned when they show up.
+pub fn spawn_clean() -> bool {
+    SPAWN_CLEAN.load(Ordering::Relaxed)
+}
 /// Fast run and slow motion done by ViceMenu's natives ([`super::viper::fallback`]): given every update while on,
 /// as ViceMenu does (`menu.cpp:310, 313`); the game sets them back otherwise.
 pub static FAST_RUN_HELD: AtomicBool = AtomicBool::new(false);
@@ -403,12 +453,13 @@ fn slot(m: M) -> Option<usize> {
         M::Seatbelt => 12,
         M::Nos => 13,
         M::Juggernaut => 14,
-        M::NoNpcs => 15,
+        M::TrafficOn => 15,
         M::NoCops => 16,
         M::NoTrains => 17,
         M::NoBoats => 18,
         M::PedsFlee => 19,
         M::Nitrous => 20,
+        M::PedsOn => 21,
         _ => return None,
     })
 }
@@ -427,7 +478,6 @@ fn number_slot(m: M) -> Option<(usize, f32)> {
         M::Rain => (8, 0.0),
         M::Wind => (9, 0.0),
         M::Lights => (10, 0.0),
-        M::Population => (11, 0.0),
         _ => return None,
     })
 }
@@ -448,6 +498,13 @@ fn num(m: M) -> f32 {
     }
 }
 
+/// Auto repair at the start: the ini's word (on when the file or the key is missing), the row's state until it changes.
+pub fn start_auto_repair(on: bool) {
+    if let Some(i) = slot(M::AutoRepair) {
+        ON[i].store(on, Ordering::Relaxed);
+    }
+}
+
 fn on(m: M) -> bool {
     slot(m).is_some_and(|i| ON[i].load(Ordering::Relaxed))
 }
@@ -462,7 +519,8 @@ pub fn value(m: M) -> Value {
         return Value::Bool(ON[i].load(Ordering::Relaxed));
     }
     match m {
-        M::Gravity | M::Lights | M::Population => Value::Index(num(m) as usize),
+        M::SpawnClean => Value::Bool(spawn_clean()),
+        M::Gravity | M::Lights | M::Traffic | M::Peds => Value::Index(num(m) as usize),
         _ if number_slot(m).is_some() => Value::Number(f64::from(num(m))),
         _ => Value::None,
     }
@@ -477,11 +535,30 @@ pub fn ask(m: M, value: Value) -> Result<bool, String> {
         ATTR[c * 4 + a].store(v.clamp(0.0, 100.0) as u32, Ordering::Relaxed);
         return Ok(true);
     }
+    if m == M::SpawnClean {
+        let Value::Bool(want) = value else {
+            return Err("这一行只能开或关".into());
+        };
+        SPAWN_CLEAN.store(want, Ordering::Relaxed);
+        return Ok(true);
+    }
     if let Some(i) = slot(m) {
         let Value::Bool(want) = value else {
             return Ok(true);
         };
         ON[i].store(want, Ordering::Relaxed);
+        if m == M::AutoRepair {
+            match leonida_menu::config::set_auto_repair(want) {
+                Ok(()) => log(&format!(
+                    "autorepair: {} (kept in the ini)",
+                    if want { "开" } else { "关" }
+                )),
+                Err(why) => log(&format!(
+                    "autorepair: {} (not kept: {why})",
+                    if want { "开" } else { "关" }
+                )),
+            }
+        }
         if !want {
             UNDO.lock().unwrap_or_else(|e| e.into_inner()).push(m);
         }
@@ -508,17 +585,26 @@ pub fn ask(m: M, value: Value) -> Result<bool, String> {
     Ok(true)
 }
 
-/// The densities Population sets (index into [`POPULATION_LABELS`]): none for "Game's own", then 0 (cleared), 25%, 50%
-/// and 150%. The first is the game's own, not a multiplier.
-pub const POPULATION_DENSITY: [Option<f32>; 5] =
-    [None, Some(0.0), Some(0.25), Some(0.5), Some(1.5)];
+/// The density multipliers of the Low, Medium and High levels (index into LEVEL_LABELS). Medium is 1.0, the
+/// game's own density, and the level every start begins at.
+pub const LEVEL_DENSITY: [f32; 3] = [0.3, 1.0, 2.0];
 
-/// The `CLEAR_AREA` flag fro-trainer saw actually remove vehicles (coverage.md:208, run 54). Flag 0 cleared nothing.
-pub const CLEAR_AREA_FLAG: u32 = 0x0B5C_0583;
+/// The density multiplier for one of traffic or people: 0 when its toggle is off, else its level's multiplier.
+pub fn density(on: bool, level: f32) -> f32 {
+    if on {
+        LEVEL_DENSITY[(level.max(0.0) as usize).min(LEVEL_DENSITY.len() - 1)]
+    } else {
+        0.0
+    }
+}
 
-/// The density the Population row holds every update, if it is not "Game's own".
-pub fn population() -> Option<f32> {
-    POPULATION_DENSITY[(num(M::Population) as usize).min(POPULATION_DENSITY.len() - 1)]
+/// Traffic and Pedestrians start on at every game start (not kept in the ini); their levels start at Medium.
+pub fn start_population() {
+    for m in [M::TrafficOn, M::PedsOn] {
+        if let Some(i) = slot(m) {
+            ON[i].store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 /// Whether something is held every frame (so the game's thread should run each frame).
@@ -530,12 +616,12 @@ pub fn every_frame() -> bool {
         M::OneShot,
         M::Nos,
         M::Juggernaut,
-        M::NoNpcs,
         M::PedsFlee,
     ]
     .iter()
     .any(|m| on(*m))
-        || population().is_some()
+        || !on(M::TrafficOn)
+        || !on(M::PedsOn)
         || (num(M::Traffic) - 1.0).abs() > 1e-3
         || (num(M::Peds) - 1.0).abs() > 1e-3
         || (num(M::Power) - 1.0).abs() > 1e-3
@@ -560,6 +646,42 @@ fn key_down(vk: u8) -> bool {
         false
     }
 }
+
+/// What a clean reads of a vehicle (for the log).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VehicleState {
+    pub stolen: Option<bool>,
+    pub sprayable: Option<bool>,
+    pub lock: Option<i32>,
+    pub tracker: Option<u32>,
+}
+
+impl std::fmt::Display for VehicleState {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        fn or_q<T: std::fmt::Display>(v: Option<T>) -> String {
+            v.map_or_else(|| "?".to_owned(), |v| v.to_string())
+        }
+        write!(
+            out,
+            "(stolen {}, sprayable {}, lock {}, tracker part {})",
+            or_q(self.stolen),
+            or_q(self.sprayable),
+            or_q(self.lock),
+            self.tracker
+                .map_or_else(|| "?".to_owned(), |p| format!("{p:#010x}"))
+        )
+    }
+}
+
+/// Whether a value read as a part looks like a part hash (not 0, a flag or a small count).
+pub fn looks_like_part(v: u32) -> bool {
+    v > 0xFFFF && v != nat::TRACKER_CATEGORY
+}
+
+/// How far from the spawned vehicle's place its reference is looked for.
+const SPAWN_CLEAN_RADIUS: f32 = 3.0;
+/// How near that reference's own position must be to the spawned car's for it to count as the same car.
+const SPAWN_CLEAN_MATCH: f32 = 1.5;
 
 fn nonzero(h: H) -> Option<H> {
     (h != [0, 0]).then_some(h)
@@ -616,7 +738,7 @@ impl Game {
 
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn ped_h(&self) -> Result<H, String> {
+    pub(super) unsafe fn ped_h(&self) -> Result<H, String> {
         // SAFETY: forwarded; PLAYER_PED_ID takes nothing.
         let r = unsafe { self.call(N::PLAYER_PED_ID, &[]) }?;
         nonzero([r[0], r[1]]).ok_or_else(|| "游戏里还没有玩家".into())
@@ -626,7 +748,7 @@ impl Game {
     ///
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn vehicle_h(&self, me: H) -> Option<H> {
+    pub(super) unsafe fn vehicle_h(&self, me: H) -> Option<H> {
         // SAFETY: forwarded; GET_VEHICLE_PED_IS_USING (ped, false).
         let r = unsafe { self.call(N::GET_VEHICLE_PED_IS_USING, &[me[0], me[1], 0]) }.ok()?;
         nonzero([r[0], r[1]])
@@ -634,7 +756,7 @@ impl Game {
 
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn need_vehicle(&self) -> Result<(H, H), String> {
+    pub(super) unsafe fn need_vehicle(&self) -> Result<(H, H), String> {
         // SAFETY: forwarded.
         let me = unsafe { self.ped_h() }?;
         let v = unsafe { self.vehicle_h(me) }.ok_or("你不在载具里")?;
@@ -645,7 +767,7 @@ impl Game {
     ///
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn mover_h(&self) -> Result<H, String> {
+    pub(super) unsafe fn mover_h(&self) -> Result<H, String> {
         // SAFETY: forwarded.
         let me = unsafe { self.ped_h() }?;
         Ok(unsafe { self.vehicle_h(me) }.unwrap_or(me))
@@ -653,7 +775,7 @@ impl Game {
 
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn coords_of(&self, e: H) -> Result<[f32; 3], String> {
+    pub(super) unsafe fn coords_of(&self, e: H) -> Result<[f32; 3], String> {
         // SAFETY: forwarded; GET_ENTITY_COORDS (entity, false).
         let p = out_v3(&unsafe { self.call(N::GET_ENTITY_COORDS, &[e[0], e[1], 0]) }?);
         if p.iter().all(|c| c.is_finite() && c.abs() < 1.0e6) {
@@ -667,7 +789,7 @@ impl Game {
     ///
     /// # Safety
     /// As [`Game::call`].
-    unsafe fn put(&self, e: H, p: [f32; 3]) -> Result<(), String> {
+    pub(super) unsafe fn put(&self, e: H, p: [f32; 3]) -> Result<(), String> {
         if !p.iter().all(|c| c.is_finite()) {
             return Err("位置不是一个数字".into());
         }
@@ -718,6 +840,24 @@ impl Game {
         nonzero([r[0], r[1]])
     }
 
+    /// Whether the vehicle is damaged (body, engine or fuel tank health below [DAMAGED_BELOW]).
+    ///
+    /// # Safety
+    /// As [Game::call].
+    unsafe fn vehicle_damaged(&self, v: H) -> bool {
+        let read = |n: N| {
+            // SAFETY: forwarded; each takes the vehicle and answers a float.
+            unsafe { self.call(n, &[v[0], v[1]]) }
+                .ok()
+                .map(|r| out_f(&r))
+        };
+        damaged(&[
+            read(N::GET_VEHICLE_BODY_HEALTH),
+            read(N::GET_VEHICLE_ENGINE_HEALTH),
+            read(N::GET_VEHICLE_PETROL_TANK_HEALTH),
+        ])
+    }
+
     /// ViceMenu's repair (menu.cpp:182-190).
     ///
     /// # Safety
@@ -734,6 +874,341 @@ impl Game {
                 self.call(n, &[v[0], v[1], f(1000.0)])?;
             }
             self.call(N::SET_VEHICLE_DIRT_LEVEL, &[v[0], v[1], f(0.0)])?;
+        }
+        Ok(())
+    }
+
+    /// What a clean reads of a vehicle, each `None` if its native failed.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn vehicle_state(&self, v: H) -> VehicleState {
+        let b = |r: Result<[u64; 4], String>| r.ok().map(|o| o[0] & 0xFF != 0);
+        // SAFETY: forwarded; each takes the vehicle (and the part category).
+        unsafe {
+            VehicleState {
+                stolen: b(self.call(N::IS_VEHICLE_STOLEN, &[v[0], v[1]])),
+                sprayable: b(self.call(N::IS_VEHICLE_SPRAYABLE, &[v[0], v[1]])),
+                lock: self
+                    .call(N::GET_VEHICLE_DOOR_LOCK_STATUS, &[v[0], v[1]])
+                    .ok()
+                    .map(|o| out_i(&o)),
+                tracker: self
+                    .call(
+                        N::VEHICLE_PART_IN,
+                        &[v[0], v[1], u64::from(nat::TRACKER_CATEGORY)],
+                    )
+                    .ok()
+                    .map(|o| o[0] as u32),
+            }
+        }
+    }
+
+    /// Marks a vehicle not stolen and owned by the player (fro-trainer's "标记为归你所有、非盗抢",
+    /// `samples/trainer/trainer.hpp:1924-1929`), unlocks it (ViceMenu menu.cpp:491) and removes the tracker part,
+    /// logging what it read before and after with `{tag}: {why}:`.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    pub(super) unsafe fn clean_vehicle(
+        &self,
+        v: H,
+        tag: &str,
+        why: &str,
+    ) -> Result<String, String> {
+        // SAFETY: forwarded; natives with their NativeDB slots.
+        unsafe {
+            let before = self.vehicle_state(v);
+            self.call(N::SET_VEHICLE_IS_STOLEN, &[v[0], v[1], 0])?;
+            self.call(N::SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER, &[v[0], v[1], 1])?;
+            self.call(N::SET_VEHICLE_DOORS_LOCKED, &[v[0], v[1], 1])?;
+            let mut removed = vec![nat::TRACKER_PART, nat::ADVANCED_TRACKER];
+            if let Some(part) = before.tracker.filter(|p| looks_like_part(*p)) {
+                removed.insert(0, part);
+            }
+            removed.dedup();
+            for part in &removed {
+                self.call(N::VEHICLE_PART_REMOVE, &[v[0], v[1], u64::from(*part)])?;
+            }
+            let after = self.vehicle_state(v);
+            let parts = removed
+                .iter()
+                .map(|p| format!("{p:#010x}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let line = format!(
+                "{tag}: {why}: set not stolen, owned by the player, unlocked; tracker parts removed: {parts}; before {before}; after {after}"
+            );
+            log(&line);
+            Ok(line)
+        }
+    }
+
+    /// A bool decorator of `v`: (exists, value), each `None` if its native failed.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn decor(&self, v: H, name: u32) -> (Option<bool>, Option<bool>) {
+        let b = |r: Result<[u64; 4], String>| r.ok().map(|o| o[0] & 0xFF != 0);
+        // SAFETY: forwarded; (entity, decorator hash).
+        unsafe {
+            (
+                b(self.call(N::DECOR_EXIST_ON, &[v[0], v[1], u64::from(name)])),
+                b(self.call(N::DECOR_GET_BOOL, &[v[0], v[1], u64::from(name)])),
+            )
+        }
+    }
+
+    /// The three ownership decorators of `v`, for the log.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn decors(&self, v: H) -> String {
+        [
+            ("owned", nat::OWNED_DECOR),
+            ("开", nat::LEGIT_DECOR_ON),
+            ("关", nat::LEGIT_DECOR_OFF),
+        ]
+        .iter()
+        .map(|&(what, name)| {
+            // SAFETY: forwarded.
+            let (exists, value) = unsafe { self.decor(v, name) };
+            format!("{what} {name:#010x} exists {exists:?} = {value:?}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+    }
+
+    /// Register vehicle (v0.5.1). Up to v0.5.0 it only did the clean (not stolen, owned-by-player flag, unlocked,
+    /// tracker removed) and asked for a Paint & Spray, which changed nothing the game keeps as ownership. This also
+    /// sets the ownership decorators and flag worldsmith by worldsmithh's `garage::legitimize` sets on a car it makes
+    /// the player's (`core/src/garage.rs`, GPL-3.0-or-later; the method reimplemented, no code copied), reads them back
+    /// and logs each step with `register:`. Not done: the garage record (an inventory vehicle item linked to the car),
+    /// which needs inventory functions at fixed offsets not verified for this build. Ok((taken, log)): taken when the
+    /// car reads not stolen with the owned decorator on.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn register_vehicle(&self, v: H) -> Result<(bool, String), String> {
+        // SAFETY: forwarded; natives with their NativeDB slots.
+        unsafe {
+            log(&format!(
+                "register: start: vehicle {:#x}:{:#x}; before {}; decorators: {}",
+                v[0],
+                v[1],
+                self.vehicle_state(v),
+                self.decors(v)
+            ));
+            let clean = self.clean_vehicle(v, "register", "clean");
+            if let Err(e) = &clean {
+                log(&format!("register: clean failed: {e}"));
+            }
+            for (what, name, on) in [
+                ("owned", nat::OWNED_DECOR, true),
+                ("开", nat::LEGIT_DECOR_ON, true),
+                ("关", nat::LEGIT_DECOR_OFF, false),
+            ] {
+                let r = self.call(
+                    N::DECOR_SET_BOOL,
+                    &[v[0], v[1], u64::from(name), u64::from(on)],
+                );
+                log(&format!(
+                    "register: DECOR_SET_BOOL {what} {name:#010x} = {on}: {}",
+                    match r {
+                        Ok(o) if o[0] & 0xFF != 0 => "set".to_owned(),
+                        Ok(_) =>
+                            "refused (the decorator may not be registered by the game's scripts)"
+                                .to_owned(),
+                        Err(e) => format!("failed: {e}"),
+                    }
+                ));
+            }
+            let flag = self.call(N::VEHICLE_LEGIT_FLAG, &[v[0], v[1], 0]);
+            log(&format!(
+                "register: {} (vehicle, false): {flag:?}",
+                N::VEHICLE_LEGIT_FLAG.name
+            ));
+            let owned = self.call(N::SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER, &[v[0], v[1], 1]);
+            log(&format!(
+                "register: SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER (vehicle, true): {owned:?}"
+            ));
+            // v0.5.5: the mod shop wants the car linked to a garage record of yours (the link My cars uses). A car of a
+            // model you own is linked to that record; a model you don't own has no record to link.
+            let model = self
+                .call(N::GET_ENTITY_MODEL, &[v[0], v[1]])
+                .ok()
+                .map(|r| r[0]);
+            let link = match (model, self.garage_cars()) {
+                (Some(model), Ok(cars)) => {
+                    let record = super::kit::garage::record_for_model(&cars, model);
+                    log(&format!(
+                        "register: model {model:#x}: your garage has {} cars: {}",
+                        cars.len(),
+                        cars.iter()
+                            .map(|c| format!("{} (record {:08x})", c.model, c.record))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
+                    match record {
+                        Some(record) => {
+                            let r =
+                                self.call(N::VEHICLE_LINK_RECORD, &[v[0], v[1], u64::from(record)]);
+                            let ok = r.as_ref().is_ok_and(|r| r[0] & 0xFF != 0);
+                            log(&format!(
+                                "register: VEHICLE_LINK_RECORD (vehicle, record {record:08x}): {r:?} -> linked {ok}"
+                            ));
+                            if ok { Some(record) } else { None }
+                        }
+                        None => {
+                            log(
+                                "register: no garage record of this model is yours, so the car is not linked to one (the record can't be made: it needs inventory functions at offsets not verified for this build)",
+                            );
+                            None
+                        }
+                    }
+                }
+                (model, Err(why)) => {
+                    log(&format!(
+                        "register: garage not read (model {model:x?}): {why}"
+                    ));
+                    None
+                }
+                (None, _) => {
+                    log(
+                        "register: the vehicle's model did not read; not linked to a garage record",
+                    );
+                    None
+                }
+            };
+            let after = self.vehicle_state(v);
+            let (_, owned_now) = self.decor(v, nat::OWNED_DECOR);
+            log(&format!(
+                "register: after {after}; decorators: {}",
+                self.decors(v)
+            ));
+            let taken = after.stolen == Some(false) && owned_now == Some(true) && link.is_some();
+            let line = format!(
+                "register: {}: stolen {:?}, owned decorator {owned_now:?}, garage record {}, tracker part {}",
+                if taken { "完成" } else { "did not take" },
+                after.stolen,
+                link.map_or_else(|| "none linked".to_owned(), |r| format!("{r:08x}")),
+                after
+                    .tracker
+                    .map_or_else(|| "?".to_owned(), |p| format!("{p:#010x}")),
+            );
+            log(&line);
+            Ok((taken, line))
+        }
+    }
+
+    /// The trainer-spawned vehicle of model `key` at `at` (just found and placed by the spawn watch): cleaned if Clean
+    /// spawned cars is on, and with Spawn mode on Inside, the player put in its driver's seat with the engine running
+    /// (no walk or door animation). Trailers and train cars stay beside you. Never fails the spawn: what went wrong is
+    /// logged.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    pub(super) unsafe fn finish_spawned(&self, key: u64, at: Option<[f32; 3]>, frame: u64) {
+        let clean = spawn_clean();
+        let inside = leonida_menu::config::spawn_inside();
+        let stays = super::stays_in_front(key);
+        if !clean {
+            log(&format!(
+                "update {frame}: spawnclean: off; the spawned vehicle is left as the game made it"
+            ));
+        }
+        if !inside || stays {
+            log(&format!(
+                "update {frame}: spawnmode: {}",
+                if inside {
+                    "inside, but trailers and train cars stay beside you"
+                } else {
+                    "in front; you stay on foot"
+                }
+            ));
+        }
+        let inside = inside && !stays;
+        if !clean && !inside {
+            return;
+        }
+        // SAFETY: forwarded.
+        let v = match unsafe { self.spawned_vehicle(at) } {
+            Ok(v) => v,
+            Err(why) => {
+                if clean {
+                    log(&format!("update {frame}: spawnclean: skipped: {why}"));
+                }
+                if inside {
+                    log(&format!(
+                        "update {frame}: spawnmode: inside, but not put in: {why}"
+                    ));
+                }
+                return;
+            }
+        };
+        if clean {
+            if let Some(why) = missing_of(self, &CLEAN) {
+                log(&format!("update {frame}: spawnclean: skipped: {why}"));
+            // SAFETY: forwarded.
+            } else if let Err(why) =
+                unsafe { self.clean_vehicle(v, "spawnclean", "spawned vehicle") }
+            {
+                log(&format!("update {frame}: spawnclean: failed: {why}"));
+            }
+        }
+        if inside {
+            // SAFETY: forwarded.
+            let line = match unsafe { self.put_inside(v) } {
+                Ok(()) => "inside: put in the driver's seat, engine running".to_string(),
+                Err(why) => format!("inside, but not put in: {why}"),
+            };
+            log(&format!("update {frame}: spawnmode: {line}"));
+        }
+    }
+
+    /// The script reference of the vehicle the spawn watch just placed at `at`: the closest vehicle there, at that very
+    /// place, and not the one you are in.
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn spawned_vehicle(&self, at: Option<[f32; 3]>) -> Result<H, String> {
+        let at = at.ok_or("the spawned vehicle's position did not read")?;
+        // SAFETY: forwarded.
+        let v = unsafe { self.closest_vehicle(at, SPAWN_CLEAN_RADIUS) }
+            .ok_or("no vehicle reference found at the spawned vehicle's place")?;
+        // SAFETY: forwarded; only the car found at the spawned car's own place is touched, never the player's.
+        let own = unsafe { self.ped_h().ok().and_then(|me| self.vehicle_h(me)) };
+        if own == Some(v) {
+            return Err("the vehicle found is the one you are in, not the spawned one".into());
+        }
+        // SAFETY: forwarded.
+        match unsafe { self.coords_of(v) } {
+            Ok(there)
+                if len3([there[0] - at[0], there[1] - at[1], there[2] - at[2]])
+                    <= SPAWN_CLEAN_MATCH =>
+            {
+                Ok(v)
+            }
+            other => Err(format!(
+                "the vehicle found is not at the spawned car's place ({other:?})"
+            )),
+        }
+    }
+
+    /// Spawn inside: the player warped into the driver's seat (seat -1, as Enter nearest vehicle) and the engine started
+    /// at once (VIper's SET_VEHICLE_ENGINE_ON arguments).
+    ///
+    /// # Safety
+    /// As [`Game::call`].
+    unsafe fn put_inside(&self, v: H) -> Result<(), String> {
+        // SAFETY: forwarded; each native with its NativeDB slots.
+        unsafe {
+            let me = self.ped_h()?;
+            self.call(
+                N::SET_PED_INTO_VEHICLE,
+                &[me[0], me[1], v[0], v[1], u64::from(-1i32 as u32)],
+            )?;
+            self.native(super::viper::SET_VEHICLE_ENGINE_ON, &[v[0], v[1], 1, 1, 0])?;
         }
         Ok(())
     }
@@ -760,7 +1235,7 @@ impl Game {
                             filled.push(format!("{i}={max:.0}"));
                         }
                     }
-                    Ok(format!("已补满：{}", filled.join("、")))
+                    Ok(format!("已补满：{}", filled.join(", ")))
                 }
                 M::WeaponSet(i) => {
                     let me = self.ped_h()?;
@@ -855,7 +1330,7 @@ impl Game {
                     self.call(N::SET_VEHICLE_DIRT_LEVEL, &[v[0], v[1], f(dirt)])?;
                     Ok(format!("脏污度 {dirt:.0}"))
                 }
-                M::EnterNearest | M::NearestVehicle => {
+                M::EnterNearest => {
                     let me = self.ped_h()?;
                     let at = self.coords_of(me)?;
                     let v = self
@@ -947,25 +1422,18 @@ impl Game {
                     self.call(N::SET_GRAVITY_LEVEL, &[level as u64])?;
                     Ok(format!("重力 {}", GRAVITY_LABELS[level]))
                 }
-                M::Population => {
-                    let i = (num(M::Population) as usize).min(POPULATION_LABELS.len() - 1);
-                    if i == 1 {
-                        // fro-trainer `nativedb/db/1794606036/coverage.md:208` and `samples/trainer/trainer.hpp`
-                        // (`world.cleararea`): flag 0 (ViceMenu `menu.cpp:558`) changed nothing in game; the flag
-                        // shipped scripts use most often, 0x0B5C0583, removed the vehicles within the radius (run 54).
-                        // Whether it also removes people is not confirmed.
-                        let at = self.coords_of(self.ped_h()?)?;
-                        let s = v3(at);
-                        self.call(
-                            N::CLEAR_AREA,
-                            &[s[0], s[1], f(50.0), u64::from(CLEAR_AREA_FLAG)],
-                        )?;
-                        return Ok(
-                            "车流已关闭：50 米内的车辆已要求离开，不会再有新的生成"
-                                .into(),
-                        );
+                // v0.5.6: the state is read back from the rows themselves; what holds it is in [Game::keep_more].
+                M::TrafficOn | M::PedsOn | M::Traffic | M::Peds => {
+                    if !on(M::TrafficOn) || !on(M::PedsOn) {
+                        population::sweep_now();
                     }
-                    Ok(format!("车流与人群 {}", POPULATION_LABELS[i]))
+                    let level = |is_on: bool, m: M| {
+                        is_on.then(|| LEVEL_LABELS[(num(m) as usize).min(2)])
+                    };
+                    Ok(population::state_line(
+                        level(on(M::TrafficOn), M::Traffic),
+                        level(on(M::PedsOn), M::Peds),
+                    ))
                 }
                 M::Rain => {
                     self.call(N::SET_RAIN, &[f(num(M::Rain).clamp(0.0, 1.0))])?;
@@ -993,17 +1461,47 @@ impl Game {
                     let rank = ATTR[c * 4 + a].load(Ordering::Relaxed).min(100);
                     self.set_attribute(c, a, rank)
                 }
+                M::SpawnClean => {
+                    let line = format!(
+                        "spawnclean: {} (vehicles the trainer spawns are cleaned when they show up)",
+                        if spawn_clean() { "开" } else { "关" }
+                    );
+                    log(&line);
+                    Ok(line)
+                }
+                M::RemoveTracker => {
+                    let (_, v) = self.need_vehicle()?;
+                    let line = self.clean_vehicle(v, "spawnclean", "remove tracker")?;
+                    knobs::notify(
+                        "Tracker removal asked of the game (see ghst-trainer-zh.log)",
+                        false,
+                    );
+                    Ok(line)
+                }
+                M::Register => {
+                    let (_, v) = self.need_vehicle()?;
+                    let (ok, line) = self.register_vehicle(v)?;
+                    knobs::notify(
+                        if ok {
+                            "Registered: not stolen, owned by you; garage record link in the register: lines of ghst-trainer-zh.log"
+                        } else {
+                            "Register did not take (see register: in ghst-trainer-zh.log)"
+                        },
+                        !ok,
+                    );
+                    Ok(line)
+                }
                 // Toggles and per-frame numbers: switched on here, kept up in [`Game::keep_more`].
                 _ => {
                     let state = match value {
                         Value::Bool(true) => "开",
                         Value::Bool(false) => "关",
-                        _ => "已设定",
+                        _ => "set",
                     };
                     if matches!(value, Value::Bool(true)) || number_slot(m).is_some() {
                         self.hold(m, true, true)?;
                     }
-                    Ok(state.to_owned())
+                    Ok(format!("{m:?} {state}"))
                 }
             }
         }
@@ -1154,7 +1652,28 @@ impl Game {
                 }
                 M::AutoRepair if slow && on => {
                     let (_, v) = self.need_vehicle()?;
-                    self.repair_natives(v)?;
+                    // v0.5.8: repaired only when it is damaged, and at most once a second (v0.5.7 ran
+                    // SET_VEHICLE_FIXED on the car every half second, drifting or not).
+                    if self.vehicle_damaged(v) && repair_due(Instant::now()) {
+                        crate::log::breadcrumb(
+                            "auto repair: repairing the vehicle you're in (it was damaged)",
+                        );
+                        self.repair_natives(v)?;
+                    }
+                    // v0.5.5: no damage at all, the vehicle's own god mode (not the player's): invincible, and
+                    // tyres that can't burst. A new vehicle gets both within half a second of sitting in it.
+                    self.call(N::SET_ENTITY_INVINCIBLE, &[v[0], v[1], 1])?;
+                    let _ = self.call(N::SET_VEHICLE_TYRES_CAN_BURST, &[v[0], v[1], 0]);
+                }
+                M::AutoRepair if slow => {
+                    // Turned off: the vehicle takes damage again, unless its own rows still ask for it.
+                    let (_, v) = self.need_vehicle()?;
+                    if super::viper::value(super::viper::Feat::VehicleGod) != Value::Bool(true) {
+                        self.call(N::SET_ENTITY_INVINCIBLE, &[v[0], v[1], 0])?;
+                    }
+                    if !self::on(M::Tyres) {
+                        let _ = self.call(N::SET_VEHICLE_TYRES_CAN_BURST, &[v[0], v[1], 1]);
+                    }
                 }
                 M::VehInvisible if slow => {
                     let (_, v) = self.need_vehicle()?;
@@ -1412,19 +1931,23 @@ impl Game {
             }
         }
         // ViceMenu menu.cpp:313-323, 332-335: the per-frame multipliers.
-        let none = on(M::NoNpcs);
-        let preset = population();
-        // No NPCs is a hard off, even if Traffic and people is Low/Medium/High.
-        let traffic = if none {
-            0.0
-        } else {
-            preset.unwrap_or(num(M::Traffic))
-        };
-        let peds = if none {
-            0.0
-        } else {
-            preset.unwrap_or(num(M::Peds))
-        };
+        // v0.5.5: traffic and people are separate. Off means density 0; on means the level (Medium = 1.0, the game's
+        // own, so nothing is overridden until a row is changed). Re-applied every frame.
+        // v0.5.6: the density natives only change what the game makes next, never what is already there, so while a
+        // row is off the ambient range is held at 0 too and a throttled sweep removes the ambient cars or people that
+        // are in reach (Kerosene's Density None, MIT; see [population]).
+        let traffic_off = !on(M::TrafficOn);
+        let peds_off = !on(M::PedsOn);
+        let traffic = density(!traffic_off, num(M::Traffic));
+        let peds = density(!peds_off, num(M::Peds));
+        if went_off(&TRAFFIC_WAS_OFF, traffic_off) {
+            crate::log::breadcrumb(
+                "traffic off: first update (density natives at 0, then the sweep)",
+            );
+        }
+        if went_off(&PEDS_WAS_OFF, peds_off) {
+            crate::log::breadcrumb("peds off: first update (density natives at 0, then the sweep)");
+        }
         // SAFETY: forwarded; each takes one float.
         unsafe {
             if (traffic - 1.0).abs() > 1e-3 && missing(self, M::Traffic).is_none() {
@@ -1435,6 +1958,12 @@ impl Game {
                 ] {
                     let _ = self.call(n, &[f(traffic.max(0.0))]);
                 }
+                if traffic_off {
+                    let _ = self.call(
+                        N::SET_AMBIENT_VEHICLE_RANGE_MULTIPLIER_THIS_FRAME,
+                        &[f(0.0)],
+                    );
+                }
             }
             if (peds - 1.0).abs() > 1e-3 && missing(self, M::Peds).is_none() {
                 for n in [
@@ -1442,6 +1971,30 @@ impl Game {
                     N::SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME,
                 ] {
                     let _ = self.call(n, &[f(peds.max(0.0))]);
+                }
+                if peds_off {
+                    let _ = self.call(
+                        N::SET_AMBIENT_PED_DENSITY_MULTIPLIER_THIS_FRAME,
+                        &[f(0.0)],
+                    );
+                }
+            }
+            // v0.5.9: v0.5.8 also switched the random trains, boats and parked-car generators off here while Traffic
+            // was off. The game crashed on the first update after Traffic went off, after the density natives above
+            // (unchanged since v0.5.6) and before the sweep's first step, so that part is gone.
+            if (traffic_off || peds_off) && population::take_sweep_slot(Instant::now()) {
+                crate::log::breadcrumb("sweep: due (Traffic or Pedestrians off)");
+                match self.sweep_population(traffic_off, peds_off) {
+                    Ok(swept) => {
+                        for line in population::note_sweep(swept, Instant::now()) {
+                            log(&line);
+                        }
+                    }
+                    Err(why) if SWEEP_ERRS.fetch_add(1, Ordering::Relaxed) < SWEEP_ERR_LOG_MAX => {
+                        let row = if traffic_off { "traffic" } else { "peds" };
+                        log(&format!("{row}: sweep not done: {why}"));
+                    }
+                    Err(_) => {}
                 }
             }
             if FAST_RUN_HELD.load(Ordering::Relaxed)
@@ -1470,7 +2023,7 @@ impl Game {
 }
 
 /// Every held toggle (for [`Game::keep_more`]).
-const ALL_HELD: [M; 21] = [
+const ALL_HELD: [M; 20] = [
     M::Invisible,
     M::PoliceIgnore,
     M::EveryoneIgnore,
@@ -1486,7 +2039,6 @@ const ALL_HELD: [M; 21] = [
     M::Seatbelt,
     M::Nos,
     M::Juggernaut,
-    M::NoNpcs,
     M::NoCops,
     M::NoTrains,
     M::NoBoats,
@@ -1510,11 +2062,14 @@ pub fn report(game: &Game) -> Vec<String> {
                             .collect::<Vec<_>>()
                             .join(", ")
                     ),
-                    Some(why) => format!("{}: DIMMED: {why}", item.id),
+                    Some(why) => format!(
+                        "{}: MAY NOT WORK (orange star, nothing called): {why}",
+                        item.id
+                    ),
                 });
             } else if no_native(item.id) {
                 out.push(format!(
-                    "{}: DIMMED: {}",
+                    "{}: MAY NOT WORK (orange star, nothing called): {}",
                     item.id,
                     no_native_why(item.id).unwrap_or(NO_NATIVE)
                 ));
@@ -1529,20 +2084,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn neon_and_light_colour_rows_are_dimmed_and_call_nothing() {
+    fn neon_and_light_colour_rows_are_no_longer_dimmed_and_go_to_the_kit() {
         for id in [
             "custom.neon_front",
             "custom.neon_sides",
             "custom.neon_rear",
-            "custom.neon_colour",
+            "custom.light_colour",
         ] {
-            assert!(feat(id).is_none(), "{id} must not route to a native");
-            assert_eq!(no_native_why(id), Some(NO_NEON));
+            assert!(!no_native(id), "{id}");
+            assert!(super::super::kit::feat(id).is_some(), "{id}");
         }
-        assert!(feat("custom.light_colour").is_none());
-        assert_eq!(no_native_why("custom.light_colour"), Some(NO_LIGHT_COLOUR));
+        assert!(
+            !no_native("custom.neon_colour")
+                && super::super::kit::feat("custom.neon_colour").is_some()
+        );
         assert!(feat("more.neon").is_none() && feat("more.light_colour").is_none());
-        assert_eq!(no_native_why("custom.tint"), Some(NO_NATIVE));
+        assert!(!no_native("custom.tint"));
         assert!(!no_native("player.god"));
     }
 
@@ -1557,7 +2114,11 @@ mod tests {
                 assert!(feat(item.id).is_some(), "{} has no route", item.id);
             }
             if item.id.starts_with("custom.") {
-                assert!(no_native(item.id), "{}", item.id);
+                assert!(
+                    !no_native(item.id) && super::super::kit::feat(item.id).is_some(),
+                    "{} must be enabled and routed to the kit",
+                    item.id
+                );
             }
         }
         let mut seen = [false; SLOTS];
@@ -1580,45 +2141,69 @@ mod tests {
     }
 
     #[test]
-    fn population_picks_one_density_for_traffic_and_people_and_off_clears_the_area_once() {
-        assert_eq!(POPULATION_DENSITY.len(), POPULATION_LABELS.len());
+    fn traffic_and_pedestrians_are_separate_and_start_on_at_the_games_own_density() {
+        assert_eq!(LEVEL_DENSITY, [0.3, 1.0, 2.0]);
+        assert_eq!(LEVEL_LABELS, ["低", "中", "高"]);
+        start_population();
+        assert!(on(M::TrafficOn) && on(M::PedsOn), "both on at every start");
+        assert_eq!(value(M::Traffic), Value::Index(1), "Medium");
+        assert_eq!(value(M::Peds), Value::Index(1), "Medium");
+        // Medium and on: the game's own density, nothing overridden.
+        assert_eq!(density(true, num(M::Traffic)), 1.0);
+        assert_eq!(density(true, 0.0), 0.3);
+        assert_eq!(density(true, 2.0), 2.0);
         assert_eq!(
-            POPULATION_DENSITY[0], None,
-            "Game's own leaves the sliders alone"
+            density(false, 2.0),
+            0.0,
+            "off means none, whatever the level"
         );
-        assert_eq!(POPULATION_DENSITY[1], Some(0.0));
-        assert!(
-            POPULATION_DENSITY[2] < POPULATION_DENSITY[3]
-                && POPULATION_DENSITY[3] < POPULATION_DENSITY[4]
-        );
-        let all = natives(M::Population);
-        for n in [
-            N::SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME,
-            N::SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME,
-            N::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME,
-            N::SET_PED_DENSITY_MULTIPLIER_THIS_FRAME,
-            N::SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME,
-            N::CLEAR_AREA,
-        ] {
-            assert!(all.iter().any(|x| x.hash == n.hash), "{}", n.name);
-        }
-        // CLEAR_AREA: a place (two packed slots), the radius and the flag; ACTIVATE_PHYSICS: an entity.
-        assert_eq!((N::CLEAR_AREA.slots, N::ACTIVATE_PHYSICS.slots), (4, 2));
-        assert_eq!(N::CLEAR_AREA.hash, 0x1588_2A4E_C477_D569);
-        assert_eq!(N::ACTIVATE_PHYSICS.hash, 0x0F1D_F8CF_8EFC_EE52);
-        assert_eq!(CLEAR_AREA_FLAG, 0x0B5C_0583);
-        assert_ne!(CLEAR_AREA_FLAG, 0, "flag 0 was seen to clear nothing");
-        assert!(
-            natives(M::Juggernaut)
-                .iter()
-                .any(|n| n.hash == N::ACTIVATE_PHYSICS.hash)
-        );
-        assert_eq!(feat("more.population"), Some(M::Population));
-        ask(M::Population, Value::Index(3)).unwrap();
-        assert_eq!(population(), Some(0.5));
+        assert_eq!(feat("more.traffic_on"), Some(M::TrafficOn));
+        assert_eq!(feat("more.peds_on"), Some(M::PedsOn));
+        assert_eq!(feat("more.traffic_level"), Some(M::Traffic));
+        assert_eq!(feat("more.peds_level"), Some(M::Peds));
+        assert_eq!(feat("more.population"), None);
+        assert_eq!(feat("more.no_npcs"), None);
+        // The two are independent: traffic off leaves people at their level.
+        ask(M::TrafficOn, Value::Bool(false)).unwrap();
+        ask(M::Peds, Value::Index(2)).unwrap();
+        assert_eq!(density(on(M::TrafficOn), num(M::Traffic)), 0.0);
+        assert_eq!(density(on(M::PedsOn), num(M::Peds)), 2.0);
         assert!(every_frame());
-        ask(M::Population, Value::Index(0)).unwrap();
-        assert_eq!(population(), None);
+        ask(M::TrafficOn, Value::Bool(true)).unwrap();
+        ask(M::Peds, Value::Index(1)).unwrap();
+        ask(M::Traffic, Value::Index(0)).unwrap();
+        assert_eq!(value(M::Traffic), Value::Index(0), "Low is a real 0");
+        ask(M::Traffic, Value::Index(1)).unwrap();
+    }
+
+    #[test]
+    fn a_row_going_off_is_noted_once_until_it_is_on_again() {
+        // v0.5.9: the breadcrumb for the update Traffic / Pedestrians go off
+        let was = AtomicBool::new(false);
+        assert!(went_off(&was, true));
+        assert!(!went_off(&was, true), "still off: not again");
+        assert!(!went_off(&was, false));
+        assert!(went_off(&was, true), "off again after on");
+    }
+
+    #[test]
+    fn auto_repair_repairs_a_damaged_vehicle_at_most_once_a_second() {
+        // v0.5.8: a whole vehicle is left alone; any health below 990, or one that is not a number, is damaged
+        assert!(!damaged(&[Some(1000.0), Some(1000.0), Some(1000.0)]));
+        assert!(
+            !damaged(&[Some(1000.0), None, Some(995.0)]),
+            "one reader missing"
+        );
+        assert!(damaged(&[Some(1000.0), Some(400.0), Some(1000.0)]));
+        assert!(damaged(&[Some(f32::NAN), Some(1000.0), Some(1000.0)]));
+        assert!(
+            damaged(&[None, None, None]),
+            "no reader at all: repaired (rate limited)"
+        );
+        let t0 = Instant::now();
+        assert!(repair_due(t0));
+        assert!(!repair_due(t0 + std::time::Duration::from_millis(500)));
+        assert!(repair_due(t0 + REPAIR_EVERY));
     }
 
     #[test]
@@ -1644,10 +2229,12 @@ mod tests {
     #[test]
     fn numbers_keep_their_defaults_until_set_and_a_real_zero_reads_as_zero() {
         assert_eq!(value(M::NosStrength), Value::Number(5.0));
-        ask(M::Traffic, Value::Number(0.0)).unwrap();
-        assert!(num(M::Traffic) < 1e-6);
-        ask(M::Traffic, Value::Number(1.0)).unwrap();
-        assert_eq!(value(M::Traffic), Value::Number(1.0));
+        // v0.5.5: Traffic level is a Low / Medium / High choice; Medium (1) is the default.
+        assert_eq!(value(M::Traffic), Value::Index(1));
+        ask(M::Traffic, Value::Index(0)).unwrap();
+        assert_eq!(value(M::Traffic), Value::Index(0));
+        ask(M::Traffic, Value::Index(1)).unwrap();
+        assert_eq!(value(M::Traffic), Value::Index(1));
         ask(M::Gravity, Value::Index(2)).unwrap();
         assert_eq!(value(M::Gravity), Value::Index(2));
         ask(M::Gravity, Value::Index(0)).unwrap();
