@@ -2,7 +2,7 @@
 
 ## GHST Trainer 中文版（本仓库）
 
-基于上游 v0.5.9 的简体中文本地化。以下改动只涉及用户可见文字与字形渲染，不改动任何游戏逻辑、native 调用、
+基于上游 v0.5.11 的简体中文本地化。以下改动只涉及用户可见文字与字形渲染，不改动任何游戏逻辑、native 调用、
 偏移、配置键名或内部接口。
 
 - 渲染层：字形图集由「只预烘焙 ASCII 32–126」改为惰性缓存——ASCII 仍然预烘焙，其余字符（含中日韩）在首次用到时
@@ -17,8 +17,13 @@
   `ghst-trainer-zh.log`、额外载具表 `ghst-trainer-zh-vehicles.txt`，可与原版并存互不冲突。
 - CI：DLL 由 GitHub Actions 在 windows-latest 云端编译，支持手动触发，产物含 ZIP；打 `v*` 标签自动发布 Release。
 
-版本名跟随上游 **v0.5.9-zh.1**。本版从 v0.4.6-zh.1 同步到上游 v0.5.9（41 个提交、68 文件、
-+40,259 / -1,876 行，上游迁址至 `ghstace/ghst-trainer`），完成增量汉化并保留 PS5 DualSense 直连支持。
+版本名跟随上游 **v0.5.11-zh.1**。在 v0.5.9-zh.1 基础上同步上游 v0.5.10 与 v0.5.11，完成 Driver Mod 新页汉化并保留
+PS5 DualSense 直连支持；此前 v0.4.6-zh.1 同步到 v0.5.9 的汉化与移植记录保留在下方。
+
+- **v0.5.10 / v0.5.11 增量同步**：上游新增「载具 > Driver Mod」（对接需自行安装的 Real Driver's Mod）与
+  v0.5.11 的状态标签右对齐修复。`driver_mod.rs`、`tree.rs`、`model.rs`、`config.rs` 新增的用户可见文案全部汉化
+  （状态、打开其菜单、获取方式、手动变速箱 / 驱动形式 / 操控 / 转速表 / 漂移追随镜头 / 方向盘与力反馈等分组及帮助说明）；
+  专有名词、文件名、ini 键名、按键名与 `driver mod:` 日志排查行保留英文，中文页签图标映射与中文字形惰性缓存沿用。
 
 - **上游 v0.5.9 已原生包含的两项自维护补丁不再需要**：Larp 识别（`larp-image-*.dll`）与 kk-nice 的载具传送
   （上游 PR #18）。
@@ -31,14 +36,44 @@
 - **无动作热键（上游 v0.5.3 起）**：F5–F12 及 Shift 组合全部移除，README 热键表与 `ghst-trainer-zh.example.ini`
   已按 v0.5.9 重建；旧 ini 的 `[keys]` 行会被安静忽略。
 - **未改动**：游戏 Hook、特征扫描、native 查找、内存保护、菜单按键映射语义、快捷键、载具与武器数据。
-- **验证**：`cargo test --workspace --locked`（130 + 86 + 21）、`cargo clippy --workspace --all-targets --locked -- -D warnings`
-  全部通过。已知限制：菜单打开时 DualSense 的 HID 按键仍会漏给游戏。
+- **验证**：`cargo test --workspace --locked`（v0.5.11-zh.1：130 + 95 + 21）、
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` 全部通过。
+  已知限制：菜单打开时 DualSense 的 HID 按键仍会漏给游戏。
 
 ---
 
 下方的版本条目是上游原始英文发布记录，原样保留以便对照。
 
 # Changelog
+
+## v0.5.11
+
+Fix for the Vehicles > Driver Mod page, where the status pills were drawn over the row names. Nothing here was tried in the game before release; the changed rows keep their green and orange stars. No new rows, no hotkeys, and still only auto_repair is saved.
+
+- **Driver Mod rows can be read again** (fixed). The pill at the right of a row ("Driver Mod not installed") was placed by taking the pill's own width off twice, so a long pill landed on the left, over the row name, and sometimes past the panel's left edge. "Driver Mod status" lost its name the same way. Pills are now right-aligned before the row's right-side marker.
+- **A pill never covers its row name** (guard for every page). A pill is kept after the row name and its stars; if it is still too long it is shortened with "...", and the name keeps its full width.
+- **Shorter pill text on the Driver Mod page**, so nothing is cut: the status row shows "Detected", "Not loaded" or "Not installed", and the setting rows show "Not installed" or "Set in its menu". Press Enter on a row for the full status, including ViceHook, or for where the setting is changed.
+
+## v0.5.10
+
+Driver Mod bridge (Real Driver's Mod) in the Vehicles category. Nothing here was tried in the game before release;
+every new row has the green and orange stars. No new hotkeys, and GHST still saves only auto_repair.
+
+- **Driver Mod** (new). Vehicles > Current vehicle gets a **Driver Mod** entry after More vehicle options. It opens a
+  page that works with Real Driver's Mod (github.com/driftlover123/real-drivers-mod), a separate mod you install
+  yourself. GHST does not include, copy or change that mod.
+  - **Driver Mod status**: shows at the right of the row whether Real Driver's Mod is loaded (its file
+    RealDriversMod.asi, loaded by ViceHook from any folder), installed but not loaded, or not installed, and whether
+    ViceHook is present.
+  - **Open Driver Mod menu**: presses the key named by `OpenMenu` in `[Controls]` of `RealDriversMod.ini` beside
+    `ViceHook.log` (Home by default). Unknown or reserved names fall back to Home, as the mod does. If it is F4, GHST's
+    own menu key, GHST does not press it and says so.
+  - **Get Driver Mod**: names the repo page.
+  - Rows for the manual gearbox, drivetrain swap, handling, tachometer, drift chase camera, and steering wheel and
+    force feedback. Real Driver's Mod's documentation names no ini key for these settings, so GHST does not write
+    them: each row says "set in Driver Mod's own menu", with the documented default and range in its help, and notes
+    that a change applies after a restart unless the mod reads its file live. Driver Mod saves its own settings.
+  - When Driver Mod is not installed, the page still opens and the rows say "Driver Mod not installed".
 
 ## v0.5.9
 
