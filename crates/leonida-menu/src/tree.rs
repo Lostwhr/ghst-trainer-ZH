@@ -41,7 +41,8 @@ const ATTRIBUTES: usize = 14;
 const MONEY: usize = 15;
 const VEHICLE_MORE: usize = 16;
 const RIMS_PAGE: usize = 17;
-const PAGES: usize = RIMS_PAGE + 1;
+const DRIVER_MOD_PAGE: usize = 18;
+const PAGES: usize = DRIVER_MOD_PAGE + 1;
 const TABS: usize = SETTINGS + 1;
 
 pub const SIDE_LABELS: [&str; 2] = ["右侧", "左侧"];
@@ -429,6 +430,154 @@ fn weapon_items() -> Vec<Item> {
     items
 }
 
+/// Vehicles > Driver Mod (v0.5.10): the bridge to Real Driver's Mod, installed separately. Its documentation names
+/// no ini key for its tuning settings, so the setting rows are buttons that say where the setting is changed.
+fn driver_mod_items() -> Vec<Item> {
+    const NOTE: &str = "在 Driver Mod 自己的菜单里修改（默认按 Home），由它自己保存到 RealDriversMod.ini；GHST 不会写入该项。Driver Mod 的文档没有说明在自身菜单之外修改是否会即时生效，因此请按「重启后生效」看待。按回车查看详情。未实测，可能无效。";
+    let setting = |id: Id, label: &'static str, what: &'static str| {
+        Item::new(id, label, leak(format!("{what} {NOTE}")), Kind::Action)
+            .new_ok()
+            .new_test()
+    };
+    let header = |id: Id, label: &'static str| Item::header(id, label).new_ok().new_test();
+    vec![
+        action(
+            "drivermod.status",
+            "Driver Mod 状态",
+            "检测 Real Driver's Mod 是否已加载（RealDriversMod.asi，可来自任意目录）或已安装，以及其加载器 ViceHook 是否存在。结果显示在行右侧；按回车重新检测。未实测，可能无效。",
+        )
+        .new_ok()
+        .new_test(),
+        action(
+            "drivermod.open",
+            "打开 Driver Mod 菜单",
+            "按下打开 Driver Mod 菜单的按键：ViceHook.log 旁边 RealDriversMod.ini 的 [Controls] 中 OpenMenu 所指定的键，默认 Home。先上车，若两个菜单同时打开请按 F4 关闭 GHST。未实测，可能无效。",
+        )
+        .new_ok()
+        .new_test(),
+        action(
+            "drivermod.get",
+            "获取 Driver Mod",
+            "获取 Real Driver's Mod 的地址：github.com/driftlover123/real-drivers-mod。GHST 不包含它；请自行把它装到 mods 目录里 ViceHook.dll 旁边。",
+        )
+        .new_ok()
+        .new_test(),
+        header("hdr.drivermod.gearbox", "手动变速箱"),
+        setting(
+            "drivermod.manual",
+            "手动 / 自动",
+            "在驾驶位且 Driver Mod 菜单关闭时，用键盘 X 或轻点十字键下切换手动 / 自动换挡；Q 降挡、E 升挡。",
+        ),
+        setting(
+            "drivermod.clutch_kick",
+            "离合弹射",
+            "默认 100%，范围 关闭～300%：手动模式下踩着油门轻点离合，驱动轮转速会跃向发动机空转转速。",
+        ),
+        setting(
+            "drivermod.manual_shifts",
+            "手动换挡方式",
+            "原版：由游戏执行换挡；瞬时：以往的直接响应。",
+        ),
+        setting(
+            "drivermod.clutch_key",
+            "离合键",
+            "键盘离合默认未绑定；手柄 LB 是离合。请在 Driver Mod 的 Keybindings 中绑定。",
+        ),
+        header("hdr.drivermod.drivetrain", "驱动形式改装"),
+        setting(
+            "drivermod.drivetrain",
+            "驱动布局",
+            "原版、FWD、RWD 或 AWD（50/50）。需要 Real Driver's Physics 和四个车轮。按车型和车牌分别保存在 RealDriversMod.ini 中。",
+        ),
+        header("hdr.drivermod.handling", "操控"),
+        setting(
+            "drivermod.physics",
+            "Real Driver's Physics",
+            "默认始终开启、自动（仅手动换挡时）或始终关闭。",
+        ),
+        setting(
+            "drivermod.grip",
+            "基础抓地力",
+            "默认 100%，范围 40～150%，再往上一档为原版。越低越容易滑，越高越贴地。",
+        ),
+        setting(
+            "drivermod.steering_lock",
+            "转向角",
+            "默认 100%，最多可增加 120% 转向范围。",
+        ),
+        setting(
+            "drivermod.caster",
+            "动态主销后倾",
+            "默认 80%：朝行进方向转向。",
+        ),
+        setting(
+            "drivermod.yaw",
+            "偏航修正",
+            "默认 25%，抑制旋转（键盘与手柄）。",
+        ),
+        setting(
+            "drivermod.drift_entry",
+            "漂移介入",
+            "默认 7 度侧滑角：超过该角度后漂移辅助开始介入。",
+        ),
+        setting(
+            "drivermod.full_assist",
+            "全辅助",
+            "默认 30 度侧滑角。",
+        ),
+        header("hdr.drivermod.tach", "转速表"),
+        setting(
+            "drivermod.hud",
+            "HUD",
+            "转速表（挡位、转速、车速）：自动（默认）仅在手动换挡时显示，始终开启在自动挡也显示，始终关闭则隐藏。",
+        ),
+        setting(
+            "drivermod.hud_unit",
+            "HUD 车速单位",
+            "数字车速用 km/h 或 mph。",
+        ),
+        setting("drivermod.hud_size", "HUD 大小", "默认 100%，范围 50～150%。"),
+        header("hdr.drivermod.camera", "漂移追随镜头"),
+        setting(
+            "drivermod.chase_cam",
+            "漂移追随镜头",
+            "自动（默认）仅在手动换挡时显示，始终开启在自动挡也显示，始终关闭则保留游戏原镜头。镜头跟随行进方向。",
+        ),
+        setting(
+            "drivermod.cam_distance",
+            "镜头距离",
+            "默认 7.00 米，车后 3～12 米。",
+        ),
+        setting("drivermod.cam_height", "镜头高度", "默认 2.20 米，范围 0.5～5 米。"),
+        setting(
+            "drivermod.follow_speed",
+            "跟随速度",
+            "默认 100%，范围 30～300%。越高越快把视角转向漂移方向。",
+        ),
+        header("hdr.drivermod.wheel", "方向盘与力反馈"),
+        setting(
+            "drivermod.ffb",
+            "力反馈",
+            "强度：默认 40%，范围 0～200%。建议从 20% 起步。",
+        ),
+        setting(
+            "drivermod.wheel_input",
+            "方向盘输入",
+            "默认开启。关闭后忽略所有外接设备（方向盘、踏板、排挡、手刹）。",
+        ),
+        setting(
+            "drivermod.ffb_damping",
+            "力反馈阻尼",
+            "默认 20%，范围 20～100%。越高越平顺。",
+        ),
+        setting(
+            "drivermod.wheel_bindings",
+            "方向盘按键绑定",
+            "转向、踏板、排挡和按钮在 Driver Mod 自己菜单的 FFB Wheel Settings > Wheel Bindings 中按设备分别设置。",
+        ),
+    ]
+}
+
 fn current_vehicle_items() -> Vec<Item> {
     vec![
         Item::new(
@@ -476,6 +625,15 @@ fn current_vehicle_items() -> Vec<Item> {
             VEHICLE_MORE,
         )
         .hide_when_searching()
+        .new_test(),
+        page(
+            "go.driver_mod",
+            "Driver Mod",
+            "Real Driver's Mod（需自行安装的独立 mod）：检测它和 ViceHook 是否存在、打开其菜单的按钮，以及要在它自己的菜单里修改的驾驶设置。",
+            DRIVER_MOD_PAGE,
+        )
+        .hide_when_searching()
+        .new_ok()
         .new_test(),
         Item::header("hdr.vehicle.spawn", "生成"),
     ]
@@ -975,6 +1133,12 @@ pub fn pages() -> Vec<Page> {
         searchable: false,
         tab: false,
     };
+    pages[DRIVER_MOD_PAGE] = Page {
+        title: "Driver Mod",
+        items: driver_mod_items(),
+        searchable: false,
+        tab: false,
+    };
     pages[RIMS_PAGE] = Page {
         title: "轮圈",
         items: crate::parts_data::RIMS
@@ -1105,6 +1269,7 @@ impl Leonida {
 /// Rows the menu answers itself.
 fn menus_own(id: Id) -> bool {
     id.starts_with("go.")
+        || id.starts_with("drivermod.")
         || matches!(
             id,
             "menu.scale"
@@ -1162,6 +1327,15 @@ impl Backend for Leonida {
 }
 
 impl Leonida {
+    fn driver_mod_label(id: Id) -> Option<&'static str> {
+        pages()
+            .get(DRIVER_MOD_PAGE)?
+            .items
+            .iter()
+            .find(|i| i.id == id)
+            .map(|i| i.label)
+    }
+
     fn set_row(&mut self, id: Id, value: Value) -> Result<Option<String>, String> {
         match (id, value) {
             ("settings.previews", Value::Bool(on)) => {
@@ -1212,6 +1386,13 @@ impl Leonida {
                     "任务脚本补丁已关闭：「跳过任务」与「失败时跳过检查点」重新灰显。".to_owned()
                 }));
             }
+            ("drivermod.status", _) => return Ok(Some(crate::driver_mod::status_line())),
+            ("drivermod.open", _) => return crate::driver_mod::open_menu().map(Some),
+            ("drivermod.get", _) => return Ok(Some(crate::driver_mod::get_line())),
+            (id, _) if id.starts_with("drivermod.") => {
+                let label = Self::driver_mod_label(id).unwrap_or("Driver Mod setting");
+                return Ok(Some(crate::driver_mod::setting_line(label)));
+            }
             ("settings.badges", _) => {
                 return Ok(Some("星标：绿星＝新增且已验证；橙星＝新增或修好，请在游戏里试；红星＝失效；灰星＝待定（在等某个东西）。可以同时出现。".into()));
             }
@@ -1241,6 +1422,7 @@ impl Leonida {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Badge;
 
     #[test]
     fn the_traffic_and_pedestrian_rows_follow_clear_area_with_orange_stars() {
@@ -1273,6 +1455,57 @@ mod tests {
             assert!(ids.contains(&id), "{id} stays");
         }
         assert_eq!(LEVEL_LABELS, ["低", "中", "高"]);
+    }
+
+    #[test]
+    fn the_driver_mod_entry_and_page_have_both_stars_and_answer_without_the_game() {
+        let p = pages();
+        let entry = p[VEHICLES_PAGE]
+            .items
+            .iter()
+            .find(|i| i.id == "go.driver_mod")
+            .unwrap();
+        assert_eq!(entry.kind, Kind::Submenu(DRIVER_MOD_PAGE));
+        assert!(entry.badge.has(Badge::NEW) && entry.badge.has(Badge::TEST));
+        let items = &p[DRIVER_MOD_PAGE].items;
+        for item in items {
+            assert!(
+                item.badge.has(Badge::NEW) && item.badge.has(Badge::TEST),
+                "{} lacks both stars",
+                item.id
+            );
+            assert!(!item.badge.has(Badge::PENDING), "{} is pending", item.id);
+        }
+        for id in [
+            "drivermod.status",
+            "drivermod.open",
+            "drivermod.get",
+            "drivermod.wheel_bindings",
+        ] {
+            assert!(items.iter().any(|i| i.id == id), "{id} missing");
+        }
+        let mut menu = Leonida::new(Box::new(crate::actions::NotYet));
+        for item in items.iter().filter(|i| !i.header) {
+            assert!(menu.available(item.id).is_ok(), "{} not available", item.id);
+        }
+        // Nothing installed on the box: the rows say so and nothing crashes.
+        assert_eq!(
+            crate::driver_mod::status().text(),
+            "未安装 Driver Mod，未找到 ViceHook"
+        );
+        let line = menu.set("drivermod.open", Value::None).unwrap_err();
+        assert!(line.starts_with("未安装 Driver Mod"), "{line}");
+        let line = menu
+            .set("drivermod.grip", Value::Index(0))
+            .unwrap()
+            .unwrap();
+        assert!(line.contains("未安装 Driver Mod"), "{line}");
+        assert!(
+            menu.set("drivermod.get", Value::None)
+                .unwrap()
+                .unwrap()
+                .contains(crate::driver_mod::REPO)
+        );
     }
 
     #[test]
@@ -1437,7 +1670,9 @@ mod tests {
             ]
         );
         assert_eq!(vehicles[6], "更多载具选项");
-        assert_eq!(vehicles[7], "生成");
+        // v0.5.10：Driver Mod 跟在「更多载具选项」之后；VIper 的行顺序不变。
+        assert_eq!(vehicles[7], "Driver Mod");
+        assert_eq!(vehicles[8], "生成");
         assert_eq!(
             labels(WORLD)[..15],
             [

@@ -1127,6 +1127,28 @@ fn chip_for(item: &Item, backend: &dyn Backend) -> Option<String> {
     {
         return Some("当前".into());
     }
+    // v0.5.11: short chip texts, so the chip fits at the right of the row beside the label and its stars.
+    // The full status (with ViceHook) and "set in Driver Mod's own menu" are in the footer on Enter.
+    if item.id == "drivermod.status" {
+        let st = crate::driver_mod::status();
+        return Some(
+            if st.loaded {
+                "已检测到"
+            } else if st.installed() {
+                "未加载"
+            } else {
+                "未安装"
+            }
+            .into(),
+        );
+    }
+    if item.id.starts_with("drivermod.") && !matches!(item.id, "drivermod.open" | "drivermod.get") {
+        return Some(if crate::driver_mod::status().installed() {
+            "在其菜单中设置".into()
+        } else {
+            "未安装".into()
+        });
+    }
     let _ = backend;
     None
 }
