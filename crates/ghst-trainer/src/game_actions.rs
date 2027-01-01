@@ -1903,9 +1903,11 @@ pub unsafe fn offer_image(base: usize, name: &str, under_loader_lock: bool) {
     } else {
         "found by the watchdog"
     };
-    let loader = crate::hook::title_image_loader(name).unwrap_or("an unknown loader");
+    let source = crate::hook::title_image_loader(name)
+        .map(|loader| format!("mapped by {loader}"))
+        .unwrap_or_else(|| "the host program itself".to_owned());
     log(&format!(
-        "init: {name} at {base:#x} ({when}; mapped by {loader}): {:#x} bytes, executable stamp {:#010x}, IMAGE_FILE_DLL {}",
+        "init: {name} at {base:#x} ({when}; {source}): {:#x} bytes, executable stamp {:#010x}, IMAGE_FILE_DLL {}",
         info.size_of_image, info.timestamp, info.is_dll
     ));
     // SAFETY: forwarded from this function's contract; its headers just read.
@@ -1934,8 +1936,11 @@ pub unsafe fn offer_image(base: usize, name: &str, under_loader_lock: bool) {
     } else {
         "while it runs"
     };
+    let source = crate::hook::title_image_loader(name)
+        .map(|loader| format!("{loader}'s copy"))
+        .unwrap_or_else(|| "the host program itself".to_owned());
     log(&format!(
-        "init: chose {name} ({loader}'s copy) as the game's image: it holds the cheat input function ({name}+{update:#x}); hooked its call at +{call:#x} ({late}); scanning on a thread of ours"
+        "init: chose {name} ({source}) as the game's image: it holds the cheat input function ({name}+{update:#x}); hooked its call at +{call:#x} ({late}); scanning on a thread of ours"
     ));
     let spawned = std::thread::Builder::new()
         .name("ghst-trainer-scan".into())
@@ -1975,8 +1980,9 @@ unsafe fn scan(base: usize, info: &ImageInfo) {
 }
 
 /// The thread that makes sure the game actions get going: at once and then every [`crate::init::LOOK_EVERY_MS`] it
-/// looks through the process's modules for Darner's or VIctory's images (the game may have been mapped before the
-/// trainer, or the notification missed it), runs a failed scan again, logs while it waits, and stops once ready or off.
+/// looks through the process's modules for the loader's images and the host program itself (the game may have been
+/// mapped before the trainer, or the notification missed it), runs a failed scan again, logs while it waits, and
+/// stops once ready or off.
 #[cfg(windows)]
 pub fn watchdog() {
     let spawned = std::thread::Builder::new()
@@ -1993,8 +1999,11 @@ pub fn watchdog() {
                         let modules = crate::hook::loaded_modules();
                         init().saw_modules(modules.len());
                         for (base, name) in modules {
-                            if crate::hook::is_title_image(&name) {
-                                // SAFETY: a module the loader has mapped; Darner and VIctory never unload their images.
+                            if crate::hook::is_title_image(&name)
+                                || crate::hook::is_host_program(&name)
+                            {
+                                // SAFETY: a mapped module of the loader or the host program itself; the title
+                                // stays mapped for the life of the process.
                                 unsafe { offer_image(base, &name, false) };
                             }
                         }

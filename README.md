@@ -57,17 +57,20 @@
 
 ### 配合 Darner 使用
 
-[Darner](https://codeberg.org/TrustNo1-Coder/Darner) 是 VIctory 改名后的后继项目，加载 mod 的方式一样。从 v0.4.1 起，
-GHST 既能认出 Darner 加载的游戏副本（`darner-image-*.dll`），也能认出 VIctory 的（`victory-image-*.dll`）。
+[Darner](https://git.gtahub.st/TrustNo1/Darner) 是 VIctory 改名后的后继项目。旧版把游戏本体映射成
+`darner-image-*.dll`，而现在的版本直接把转译后的游戏主程序写成 `native\darner.exe` 运行，只把游戏自带的
+DLL 映射成 `larp-image-*.dll`。GHST 现在两种形态都认：只要模块里有游戏的作弊输入函数，就会挂钩，
+包括宿主程序自己（日志中写 `the host program itself`）。
 
 1. 把 `ghst-trainer-zh.dll` 放进 `%LOCALAPPDATA%\darner\mods`；如果你设过 `DARNER_HOME`，用 `%DARNER_HOME%\mods`。
-   没有 `mods` 文件夹就自己建。如果 Darner 迁移过旧的 `%LOCALAPPDATA%\victory` 目录，那个旧路径现在是指向同一目录的链接。
+   没有 `mods` 文件夹就自己建。注意 Darner 按「`DARNER_MODS_DIR` → `darner.exe` 上一级 `mods` → `darner.exe`
+   同级 `mods` → `%LOCALAPPDATA%\darner\mods`」的顺序读取，同名 DLL 只加载先找到的那一份；旧版副本要清掉。
 2. ini 是可选的。需要的话，`ghst-trainer-zh.ini` 放在 DLL 旁边（同一个 `mods` 目录里），`ghst-trainer-zh.log` 也一样。
 3. 用 Darner 启动游戏。控制台应当显示 `Mod ghst-trainer-zh loaded (...)`。日志第一行会写明宿主程序和加载器，
-   `init:` 开头的行会写 `mapped by Darner`。
+   `init:` 开头的行会写 `chose darner.exe (the host program itself) as the game's image`。
 
-已对照 Darner v2026.12.01.02 的源码核对过，但 GHST 在 Darner 下**尚未在实际游戏里跑过**。如果某一行显示
-`不可用（第 N/4 步，…）`，请把 `ghst-trainer-zh.log` 一起反馈：那个步骤说明了 GHST 走到哪一步。
+如果某一行显示 `不可用（第 N/4 步，…）`，请把 `ghst-trainer-zh.log` 一起反馈：那个步骤说明了 GHST 走到哪一步。
+Darner 的内置修改器（F1 > Trainer，来自 WorldSmithTrainerVI）与 GHST 是两套独立实现，建议只启用一套。
 
 ### 配合 Larp 使用
 
@@ -190,7 +193,7 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
 
 启动阶段的行以 `init:` 开头，包括：
 - 加载器映射的每个镜像（Darner 的 `darner-image-*.dll`、VIctory 的 `victory-image-*.dll`、Larp 的
-  `larp-image-*.dll`）以及是哪个加载器映射的；
+  `larp-image-*.dll`）以及宿主程序本身（Darner 的 `native\darner.exe`），并写明是哪个加载器映射的；
 - 哪个镜像被选定为游戏本体，以及为什么（它里面有游戏的作弊输入函数）；
 - 挂钩的时机、每次扫描及其结果；
 - 游戏行还没就绪时，每 30 秒一行；
@@ -200,8 +203,8 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
 
 | 步骤 | 提示 |
 |---|---|
-| 1 | 已加载的模块里还没有 `darner-image-*.dll`、`victory-image-*.dll` 或 `larp-image-*.dll` |
-| 2 | 加载器的镜像里都没有游戏的作弊输入函数 |
+| 1 | 已加载的模块里还没有 `darner-image-*.dll`、`victory-image-*.dll`、`larp-image-*.dll` 或含游戏代码的主程序（Darner 的 `native\darner.exe`） |
+| 2 | 加载器的镜像和主程序里都没有游戏的作弊输入函数 |
 | 3 | 正在扫描游戏代码，或「扫描失败：…」并说明缺什么 |
 | 4 | 「游戏还在加载：进入游戏后才会生效」——已挂钩并扫描完成，游戏还没经挂钩跑过一次更新 |
 | 已进入世界 | 一切正常，但游戏里还没有玩家（加载画面、菜单或过场动画） |
@@ -221,7 +224,8 @@ v0.4.6 新增：车流与人群（绿与橙）；车流密度（绿与橙）；�
   写进游戏代码的只有这一处。
 - **加载：** 修改器监听 DLL 加载（`LdrRegisterDllNotification`）来找加载器的镜像。VIctory 把游戏可执行文件和游戏自己的
   DLL 都映射成 `victory-image-<hash>.dll` 并置上 DLL 标志，所以只能靠「里面有没有作弊输入函数」来区分哪个是游戏本体；
-  Darner 换成 `darner-image-<hash>.dll`，Larp 换成 `larp-image-<hash>.dll`，三种前缀现在都认得。
+  Darner 换成 `darner-image-<hash>.dll`，Larp 换成 `larp-image-<hash>.dll`，三种前缀现在都认得；
+  而新版 Darner 直接把游戏主程序跑成 `native\darner.exe`，看门狗也会检查宿主程序本身。
   在加载器锁内只找这一个调用并重定向（VIper 的版本里完全不扫描；其他版本扫一次特征）；其余所有扫描之后在自己的线程上跑，
   不会让别的 mod 或 DLL 排队等它。另有一个看门狗线程会翻查已经加载的模块（启动时一次，之后每 2 秒），以防游戏在修改器
   之前就被映射、或者通知被漏掉；失败的扫描每 5 秒重试一次（最多 12 次）。

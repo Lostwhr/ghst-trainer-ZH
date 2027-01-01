@@ -1,9 +1,11 @@
-//! Where the trainer meets the title: a DLL-load notification for the loader's images (VIctory and Darner, its
-//! renamed successor, map the game's executable, then the title's DLLs, each as `victory-image-<hash>.dll` or
+//! Where the trainer meets the title: a DLL-load notification for the loader's images (VIctory and older Darner
+//! map the game's executable, then the title's DLLs, each as `victory-image-<hash>.dll` or
 //! `darner-image-<hash>.dll` with `LoadLibraryExW` and `IMAGE_FILE_DLL` set, `crates/{victory,darner}-loader/src/
-//! {prepare,windows}.rs`, after the mods folder's DLLs are loaded and before any title code runs), the list of
-//! loaded modules the watchdog looks through, and the one change made to the game's code: its call of the cheat
-//! input function sent through a jump near the image to `game_actions::frame_hook`.
+//! {prepare,windows}.rs`, after the mods folder's DLLs are loaded and before any title code runs; newer Darner
+//! instead runs the game's executable directly as `native\darner.exe` and maps only the title's DLLs as
+//! `larp-image-<hash>.dll`), the list of loaded modules the watchdog looks through (including the host program
+//! itself), and the one change made to the game's code: its call of the cheat input function sent through a jump
+//! near the image to `game_actions::frame_hook`.
 
 /// The loaders whose mapped copies of the title GHST knows: the file-name prefix and the loader's name.
 /// Darner (`darner-loader/src/prepare.rs`, `PreparedImage::file_name`) names them `darner-image-<16 hex>.dll` or
@@ -36,19 +38,44 @@ pub fn title_image_loader(name: &str) -> Option<&'static str> {
 pub fn host_loader(exe: &str) -> &'static str {
     let exe = exe.to_ascii_lowercase();
     if exe.starts_with("darner") {
-        "Darner: it maps the title as darner-image-*.dll"
+        "Darner: the title is its native program (native\\darner.exe), or a darner-image-*.dll / larp-image-*.dll it maps"
     } else if exe.starts_with("victory") {
-        "VIctory or Darner (Darner can run as victory.exe); the image's name decides, see the init: line that finds it"
+        "VIctory or Darner (Darner can run as victory.exe); the image decides, see the init: line that finds it"
     } else if exe.starts_with("larp") {
         "LARP (CNF): it maps the title as larp-image-*.dll"
     } else {
-        "not Darner, VIctory or LARP by its name; the title is looked for as darner-image-*.dll, victory-image-*.dll or larp-image-*.dll"
+        "not Darner, VIctory or LARP by its name; the title is looked for in the host program and in darner-image-*.dll, victory-image-*.dll or larp-image-*.dll"
     }
 }
 
 /// Whether a module's file name is a loader's mapping of the title ([`title_image_loader`]).
 pub fn is_title_image(name: &str) -> bool {
     title_image_loader(name).is_some()
+}
+
+/// The host program's own module name, cached.
+#[cfg(windows)]
+fn host_program_name() -> String {
+    static HOST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    HOST.get_or_init(|| {
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_default()
+    })
+    .clone()
+}
+
+/// Whether a module is the host program itself (its main EXE).
+///
+/// Modern Darner runs the game's executable directly as `native\darner.exe` rather than mapping it as a
+/// `darner-image-*.dll`, so the host program must be offered to `game_actions::offer_image` too. Its exact cheat
+/// input function bytes are checked before anything is hooked, so a non-title program with the same name is
+/// safely refused (for example Darner's 41 MiB launcher before it starts `native\darner.exe`).
+#[cfg(windows)]
+pub fn is_host_program(name: &str) -> bool {
+    let host = host_program_name();
+    !host.is_empty() && name.eq_ignore_ascii_case(&host)
 }
 
 /// Addresses to try for memory within a `call rel32`'s reach of `at`: 1 MiB steps, nearest first, both sides,
@@ -134,7 +161,7 @@ mod imp {
             ));
         } else {
             log(
-                "init: waiting for the loader to map the title (darner-image-*.dll from Darner, victory-image-*.dll from VIctory, larp-image-*.dll from LARP/CNF)",
+                "init: waiting for the loader to map the title (darner-image-*.dll from Darner, victory-image-*.dll from VIctory, larp-image-*.dll from LARP/CNF, or the host program itself as in Darner's native\\darner.exe)",
             );
         }
     }
@@ -337,7 +364,7 @@ mod tests {
         assert!(host_loader("darner.exe").starts_with("Darner"));
         assert!(host_loader("Darner.EXE").starts_with("Darner"));
         assert!(host_loader("victory.exe").starts_with("VIctory or Darner"));
-        assert!(host_loader("VIctory.exe").contains("image's name decides"));
+        assert!(host_loader("VIctory.exe").contains("the image decides"));
         assert!(host_loader("launcher.exe").starts_with("not Darner, VIctory or LARP"));
         assert!(host_loader("larp.exe").starts_with("LARP (CNF)"));
         assert!(host_loader("LARP.EXE").contains("larp-image-*.dll"));
@@ -397,6 +424,16 @@ mod tests {
         ] {
             assert_eq!(title_image_loader(other), None, "{other}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_host_program_itself_is_a_candidate() {
+        let host = super::host_program_name();
+        assert!(!host.is_empty());
+        assert!(super::is_host_program(&host));
+        assert!(super::is_host_program(&host.to_ascii_uppercase()));
+        assert!(!super::is_host_program("definitely-not-this-program.exe"));
     }
 
     #[test]

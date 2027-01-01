@@ -154,7 +154,7 @@ impl Init {
         Some(match &self.stage {
             Stage::Ready => return None,
             Stage::Waiting if self.not_the_game.is_empty() => format!(
-                "还没好（第 1/4 步，游戏镜像）：已加载的 {} 个模块里没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（GHST 加载后已过 {secs} 秒，每 {} 秒复查一次）。是用 Darner、VIctory 还是 LARP/CNF 启动的？详见 ghst-trainer-zh.log。",
+                "还没好（第 1/4 步，游戏镜像）：已加载的 {} 个模块里没有 darner-image-*.dll、victory-image-*.dll、larp-image-*.dll 或含游戏代码的主程序（Darner 的 native\\darner.exe）（GHST 加载后已过 {secs} 秒，每 {} 秒复查一次）。是用 Darner、VIctory 还是 LARP/CNF 启动的？详见 ghst-trainer-zh.log。",
                 self.modules_seen,
                 LOOK_EVERY_MS / 1000
             ),
@@ -199,7 +199,7 @@ mod tests {
         i.saw_modules(87);
         let why = i.reason(65_000).unwrap();
         assert!(
-            why.starts_with("还没好（第 1/4 步，游戏镜像）：已加载的 87 个模块里没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（GHST 加载后已过 65 秒"),
+            why.starts_with("还没好（第 1/4 步，游戏镜像）：已加载的 87 个模块里没有 darner-image-*.dll、victory-image-*.dll、larp-image-*.dll 或含游戏代码的主程序（Darner 的 native\\darner.exe）（GHST 加载后已过 65 秒"),
             "{why}"
         );
     }
